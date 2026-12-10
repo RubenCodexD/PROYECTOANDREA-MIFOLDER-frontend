@@ -1,0 +1,327 @@
+/* Presentación del inicio: Kardex · Ingeniería de Sistemas · UPEA.
+   Colores tomados de los logos: azul marino de Sistemas, rojo de Sistemas y dorado. */
+
+.presentacion {
+  --azul-sistemas: #1c3b7a;
+  --rojo-sistemas: #c8102e;
+  --dorado: #f2c14e;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 24px 40px;
+  /* Ocupa la altura de la pantalla (menos el encabezado). */
+  margin: 0;
+  min-height: calc(100svh - 70px);
+  padding: clamp(32px, 6vw, 72px) max(24px, calc((100vw - 1180px) / 2)) 32px;
+  color: #fff;
+  overflow: hidden;
+  background: #0b1630;
+}
+
+/* ---------- Fotos con transición ---------- */
+.presentacion-fotos {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+/* El velo va encima de las fotos (dentro de la misma capa de fondo). */
+.presentacion-fotos::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.presentacion-fotos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.08);
+  transition:
+    opacity 1.6s ease,
+    transform 8s ease-out;
+}
+.presentacion-fotos img.activa {
+  opacity: 1;
+  transform: scale(1);
+}
+/* Velo azul marino para que el texto se lea sobre cualquier foto. */
+.presentacion-fotos::after {
+  content: '';
+  background:
+    radial-gradient(1100px 600px at 25% 40%, rgba(11, 22, 48, 0.55), transparent 70%),
+    linear-gradient(100deg, rgba(11, 22, 48, 0.94) 0%, rgba(17, 36, 82, 0.8) 45%, rgba(17, 36, 82, 0.35) 100%),
+    linear-gradient(0deg, rgba(11, 22, 48, 0.85) 0%, transparent 40%);
+}
+
+/* ---------- Contenido ---------- */
+.presentacion-contenido {
+  max-width: 700px;
+  animation: presentacionEntra 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes presentacionEntra {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.presentacion-logos {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+.sello {
+  width: clamp(72px, 9vw, 104px);
+  height: clamp(72px, 9vw, 104px);
+  border-radius: 50%;
+  object-fit: contain;
+  box-shadow:
+    0 0 0 3px rgba(242, 193, 78, 0.85),
+    0 0 0 8px rgba(255, 255, 255, 0.08),
+    0 18px 40px -12px rgba(0, 0, 0, 0.7);
+}
+.sello-upea {
+  background: #000;
+}
+.sello-sistemas {
+  background: #fff;
+  padding: 6px;
+}
+
+.presentacion-universidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+.presentacion-universidad::before {
+  content: '';
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--rojo-sistemas);
+}
+
+.presentacion-titulo {
+  margin: 10px 0 18px;
+  line-height: 1;
+  color: #fff;
+}
+.presentacion-titulo .kardex {
+  display: block;
+  font-size: clamp(3.6rem, 11vw, 8.5rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(100deg, #ffffff 10%, var(--dorado) 55%, #ffe29a 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+}
+.presentacion-titulo .carrera {
+  display: block;
+  margin-top: 14px;
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.presentacion-lema {
+  max-width: 520px;
+  margin: 0 0 26px;
+  font-size: 1.06rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.85);
+}
+.presentacion-lema strong {
+  color: var(--dorado);
+}
+
+.presentacion .aviso-colacion {
+  margin: 0 0 22px;
+}
+
+.presentacion button.presentacion-bajar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 26px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #10213f;
+  background: linear-gradient(135deg, #ffe29a, var(--dorado));
+  box-shadow: 0 14px 30px -12px rgba(242, 193, 78, 0.8);
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.presentacion button.presentacion-bajar:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -12px rgba(242, 193, 78, 0.95);
+}
+.presentacion-bajar span {
+  display: inline-block;
+  animation: flechaBaja 1.8s ease-in-out infinite;
+}
+@keyframes flechaBaja {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- Desarrolladores ---------- */
+.presentacion-equipo {
+  align-self: end;
+  justify-self: end;
+  width: min(330px, 100%);
+  padding: 20px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  background: rgba(11, 22, 48, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+  animation: presentacionEntra 0.9s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.equipo-titulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.65);
+}
+.equipo-autora {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border-left: 4px solid var(--dorado);
+  border-radius: 10px;
+  background: linear-gradient(100deg, rgba(242, 193, 78, 0.2), rgba(242, 193, 78, 0.04));
+}
+.equipo-autora strong {
+  display: block;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  color: var(--dorado);
+}
+.equipo-autora small {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+.equipo-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.88);
+}
+.equipo-lista li::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--rojo-sistemas);
+  vertical-align: middle;
+}
+
+/* ---------- Puntos para cambiar de foto ---------- */
+.presentacion-controles {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.presentacion-controles button {
+  width: 34px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition:
+    background 0.3s,
+    width 0.3s;
+}
+.presentacion-controles button.activo {
+  width: 54px;
+  background: var(--dorado);
+}
+.presentacion-controles button.pausa {
+  width: auto;
+  height: auto;
+  margin-left: 6px;
+  padding: 4px 10px;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+.presentacion button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* La guía empieza justo debajo del encabezado al bajar. */
+#guia-folders {
+  scroll-margin-top: 84px;
+}
+
+/* ---------- Celular y tableta ---------- */
+@media (max-width: 860px) {
+  .presentacion {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    align-items: start;
+  }
+  .presentacion-equipo {
+    justify-self: stretch;
+    width: auto;
+  }
+  .presentacion-controles {
+    grid-row: auto;
+  }
+  .presentacion-fotos::after {
+    background: linear-gradient(180deg, rgba(11, 22, 48, 0.82) 0%, rgba(11, 22, 48, 0.9) 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presentacion-fotos img,
+  .presentacion-contenido,
+  .presentacion-equipo,
+  .presentacion-bajar span {
+    transition: opacity 0.2s;
+    animation: none;
+    transform: none;
+  }
+}
+
+@media print {
+  .presentacion {
+    display: none;
+  }
+}

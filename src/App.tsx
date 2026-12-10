@@ -6,6 +6,8 @@ import { Cargando, NoEncontrado, PantallaError } from './componentes/Comunes';
 import { activarApariciones, activarOndas, animarEntrada } from './componentes/efectos';
 import { Encabezado, Pie } from './componentes/Encabezado';
 import { GuiaInicio } from './componentes/GuiaInicio';
+import { AvisoColacion } from './componentes/Partes';
+import { Presentacion } from './componentes/Presentacion';
 import { Sincronizar } from './componentes/Sincronizar';
 import { aviso, recienSalio } from './estado/avisos';
 import { esNivel, NIVELES } from './nucleo/folder';
@@ -86,6 +88,12 @@ export function App() {
     <>
       <Sincronizar />
       <Encabezado />
+      {/* Inicio: primero la presentación de Kardex (a todo el ancho) y, al bajar, la guía. */}
+      {pathname === '/' && (
+        <Presentacion destino="guia-folders">
+          <AvisoColacion />
+        </Presentacion>
+      )}
       <main id="app" ref={app} style={estilo}>
         <Routes>
           <Route path="/" element={<Inicio />} />

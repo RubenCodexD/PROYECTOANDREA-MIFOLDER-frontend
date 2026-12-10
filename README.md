@@ -10,6 +10,10 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
 
 ## Qué hace
 
+- **Presentación:** al abrir la página se ve **KARDEX · Carrera de Ingeniería de Sistemas** con los
+  logos de la UPEA y de la carrera, fotos de la oficina de Kardex que cambian con una transición y
+  el equipo de desarrollo. Al bajar (o con "Empezar con mi folder") sigue la guía.
+
 - **Estudiantes:** ven los requisitos de cada folder, marcan lo que ya tienen, suben su récord
   (se lee en el navegador y **nunca se envía**) para saber cuántos certificados comprar, generan
   sus cartas en PDF y ven lo que les falta. Sin cuenta, su avance queda en el navegador; con
@@ -53,6 +57,8 @@ Si el backend está en otra dirección, copia `.env.example` como `.env` y cambi
 | `src/estado/almacen.ts` | El avance del estudiante: se guarda en el navegador y se sube a su cuenta. |
 | `src/nucleo/` | Reglas sin pantalla: folders y certificados (`folder.ts`), lector del récord (`record.ts`), cartas (`cartas.ts`). Pruebas en `nucleo.test.ts`. |
 | `src/estilos/` | CSS. |
+| `src/componentes/Presentacion.tsx` | Primera pantalla del inicio: Kardex · Ingeniería de Sistemas · UPEA, fotos que cambian solas y el equipo de desarrollo. |
+| `src/assets/presentacion/` | Logos y fotos de la presentación (WebP, menos de 200 KB cada foto). |
 | `public/ejemplos/` | Imágenes de ejemplo de cada requisito: `<id del requisito>.jpg`, menos de 150 KB y 1200 px como máximo. |
 | `nginx/default.conf.template` | Configuración de nginx para producción. |
 
@@ -74,3 +80,10 @@ La imagen construye la página con Node y la entrega con nginx, que también ree
   script), hay que permitirlo en la CSP de nginx y en la de `vite.config.ts`.
 - El récord académico se lee con **pdf.js 6** dentro del navegador y nunca se envía.
 - Antes de publicar, revisa las librerías con `npm audit`.
+
+## Equipo de desarrollo
+
+- **Andrea Dayana Tancara Quispe** · idea y código original
+- Ruben Mamani Estaca
+- Maria Yuliana Flores Callari
+- Gisel Ariana Yanique Suxo
