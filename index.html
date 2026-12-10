@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Guía para armar los folders de titulación en Kardex · Ingeniería de Sistemas" />
+    <title>Mi Folder · Tu siguiente paso</title>
+    <script>
+      // Antes de pintar: modo claro u oscuro, para que la página no parpadee.
+      try {
+        var t = localStorage.getItem('mi-folder-tema');
+        document.documentElement.dataset.theme =
+          t === 'dark' || t === 'light'
+            ? t
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Mi Folder necesita JavaScript activado.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

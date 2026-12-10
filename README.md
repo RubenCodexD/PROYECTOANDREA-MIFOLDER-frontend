@@ -1,0 +1,66 @@
+# Mi Folder · Frontend
+
+La página de **Mi Folder**, la guía para armar los folders de titulación en Kardex
+(Ingeniería de Sistemas, UPEA). Hecha con **React, TypeScript y Vite**, con
+**React Router** (una dirección por pantalla) y **TanStack Query** (pedidos al servidor).
+
+Los datos vienen del repositorio **mi-folder-backend** (Django). La página llama siempre a
+`/api/...` en su mismo dominio: en desarrollo Vite reenvía esas llamadas al backend y en producción
+lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
+
+## Qué hace
+
+- **Estudiantes:** ven los requisitos de cada folder, marcan lo que ya tienen, suben su récord
+  (se lee en el navegador y **nunca se envía**) para saber cuántos certificados comprar, generan
+  sus cartas en PDF y ven lo que les falta. Sin cuenta, su avance queda en el navegador; con
+  cuenta, se guarda en el servidor.
+- **Personal de Kardex:** editor de la guía, panel de seguimiento de estudiantes y fecha de colación.
+
+## Cómo correrlo en tu computadora
+
+Necesitas **Node.js 22 o más nuevo** (`node --version`) y el **backend corriendo** en
+http://127.0.0.1:8000 (ver su README). Dentro de esta carpeta:
+
+```
+npm install
+npm run dev
+```
+
+Abre **http://localhost:5173**. La página se recarga sola cada vez que guardas un archivo.
+
+Si el backend está en otra dirección, copia `.env.example` como `.env` y cambia `BACKEND_URL`.
+
+## Comandos
+
+| Comando | Para qué |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo. |
+| `npm test` | Pruebas de las reglas (folder, récord, cartas). |
+| `npm run typecheck` | Revisa los tipos de TypeScript. |
+| `npm run build` | Construye la página para publicar (carpeta `dist/`). |
+
+## Cómo está organizado (para aprender)
+
+| Carpeta / archivo | Qué hay ahí |
+| --- | --- |
+| `src/App.tsx` | Las pantallas y sus direcciones (React Router). **Empieza a leer por aquí.** |
+| `src/pantallas/` | Una pantalla por archivo: `Inicio`, `Folder`, `Calculadora`, `Cartas`, `Asistente`, `Ayuda`, `Editor`, `Cuentas`, `Panel`... |
+| `src/componentes/` | Piezas que se repiten: encabezado, anillo de avance, guía de primer uso, imágenes de ejemplo. |
+| `src/api/cliente.ts` | El único lugar que habla con el backend (agrega la sesión y el token CSRF). |
+| `src/api/consultas.ts` | Consultas con TanStack Query (guarda las respuestas y las vuelve a pedir cuando cambian). |
+| `src/api/tipos.ts` | La forma de cada respuesta del backend. Si cambia una en Django, cámbiala aquí. |
+| `src/estado/almacen.ts` | El avance del estudiante: se guarda en el navegador y se sube a su cuenta. |
+| `src/nucleo/` | Reglas sin pantalla: folders y certificados (`folder.ts`), lector del récord (`record.ts`), cartas (`cartas.ts`). Pruebas en `nucleo.test.ts`. |
+| `src/estilos/` | CSS. |
+| `public/ejemplos/` | Imágenes de ejemplo de cada requisito: `<id del requisito>.jpg`, menos de 150 KB y 1200 px como máximo. |
+| `nginx/default.conf.template` | Configuración de nginx para producción. |
+
+## Publicar en Render
+
+1. Publica primero el backend y copia su dirección (por ejemplo `https://mifolder-api.onrender.com`).
+2. Crea un **Web Service** con Docker desde este repositorio (usa el `Dockerfile`).
+3. Variable de entorno del servicio: `BACKEND_URL` = la dirección del backend, **sin `/` al final**.
+4. En el backend, pon en `CSRF_TRUSTED_ORIGINS` la dirección pública de este frontend
+   (por ejemplo `https://mifolder.onrender.com`).
+
+La imagen construye la página con Node y la entrega con nginx, que también reenvía `/api` al backend.

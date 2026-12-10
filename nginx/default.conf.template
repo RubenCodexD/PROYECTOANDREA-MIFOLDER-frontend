@@ -1,0 +1,49 @@
+# nginx del frontend de Mi Folder.
+# - Entrega la página de React (carpeta dist).
+# - Reenvía /api/... al backend, así el navegador ve un solo dominio (la sesión y la protección
+#   CSRF funcionan sin CORS).
+# ${PORT} y ${BACKEND_URL} se reemplazan al arrancar con las variables de entorno del servicio.
+
+resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+
+server {
+    listen ${PORT};
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    # Las cabeceras de seguridad de la página van en cada "location" de abajo: las respuestas de
+    # /api ya traen las suyas desde Django (si se pusieran aquí, saldrían repetidas).
+
+    # API → backend. Con una variable, nginx vuelve a buscar la IP del backend cada 30 s
+    # (en Render la IP puede cambiar).
+    location /api/ {
+        set $backend "${BACKEND_URL}";
+        proxy_pass $backend;
+        proxy_ssl_server_name on;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 3m;
+        proxy_read_timeout 60s;
+    }
+
+    # Archivos con hash (assets/...): se pueden guardar en caché un año.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    # Cualquier otra dirección (/folder/azul, /panel...) es una pantalla de React.
+    location / {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "same-origin" always;
+        try_files $uri $uri/ /index.html;
+    }
+}

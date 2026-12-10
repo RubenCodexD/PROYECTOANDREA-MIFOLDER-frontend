@@ -1,0 +1,238 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+
+import { api } from '../api/cliente';
+import { claves, useCuenta, useUsuario } from '../api/consultas';
+import type { Cuenta as DatosCuenta, Sesion, Usuario } from '../api/tipos';
+import { CampoClave, Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
+import { avisar, recienSalio } from '../estado/avisos';
+
+const formulario = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+const fechaLarga = (iso: string) => new Date(iso).toLocaleDateString('es-BO');
+
+/** Después de ingresar o registrarse: actualiza "quién soy" en toda la página. */
+function useEntrar() {
+  const cliente = useQueryClient();
+  return (usuario: Usuario) => {
+    recienSalio.poner(false);
+    cliente.setQueryData<Sesion>(claves.sesion, anterior => ({ motivos: anterior?.motivos ?? {}, usuario }));
+    cliente.removeQueries({ queryKey: ['panel'] });
+    cliente.removeQueries({ queryKey: claves.cuenta });
+  };
+}
+
+/** Solo direcciones de esta misma página (nunca a otro sitio). */
+const destinoSeguro = (x: string | null) => (x && x.startsWith('/') && !x.startsWith('//') ? x : null);
+
+export function Ingresar() {
+  const { usuario } = useUsuario();
+  const [params] = useSearchParams();
+  const navegar = useNavigate();
+  const entrar = useEntrar();
+  const ingreso = useMutation({
+    mutationFn: (datos: Record<string, unknown>) => api<{ usuario: Usuario }>('POST', 'sesion', datos),
+    onSuccess: ({ usuario }) => {
+      entrar(usuario);
+      navegar(destinoSeguro(params.get('next')) || (usuario.rol === 'kardex' ? '/panel' : '/'), { replace: true });
+    }
+  });
+  if (usuario && !ingreso.isSuccess) return <Navigate to="/" replace />;
+
+  const enviar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const d = formulario(e);
+    ingreso.mutate({ email: d.email, password: d.password, recordar: d.recordar === 'on' });
+  };
+  return (
+    <form className="panel cuenta" onSubmit={enviar}>
+      <span className="eyebrow">Mi cuenta</span>
+      <h1>Ingresar</h1>
+      <Errores error={ingreso.error} />
+      <label htmlFor="email">Correo</label>
+      <input id="email" name="email" type="email" required autoFocus autoComplete="email" />
+      <label htmlFor="password">Contraseña</label>
+      <CampoClave id="password" name="password" required autoComplete="current-password" />
+      <label className="inline">
+        <input type="checkbox" name="recordar" /> Recordarme en este equipo
+      </label>
+      <button className="primary" style={{ width: '100%', marginTop: 16 }} disabled={ingreso.isPending}>
+        {ingreso.isPending ? 'Ingresando…' : 'Ingresar'}
+      </button>
+      <p className="muted">
+        ¿No tienes cuenta? <Link to="/registro">Crea una gratis</Link>.
+      </p>
+      <p className="muted">¿Olvidaste tu contraseña? Acércate a Kardex con tu carnet y te darán una nueva.</p>
+    </form>
+  );
+}
+
+export function Registro() {
+  const { usuario } = useUsuario();
+  const navegar = useNavigate();
+  const entrar = useEntrar();
+  const registro = useMutation({
+    mutationFn: (datos: Record<string, string>) => api<{ usuario: Usuario }>('POST', 'registro', datos),
+    onSuccess: ({ usuario }) => {
+      entrar(usuario);
+      avisar('¡Cuenta creada! Tu avance ahora se guarda en tu cuenta.');
+      navegar('/', { replace: true });
+    }
+  });
+  if (usuario && !registro.isSuccess) return <Navigate to="/" replace />;
+
+  const enviar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    registro.mutate(formulario(e));
+  };
+  return (
+    <form className="panel cuenta" onSubmit={enviar}>
+      <span className="eyebrow">Mi cuenta</span>
+      <h1>Crear cuenta</h1>
+      <p className="muted">Así tu avance se guarda y lo ves desde cualquier computadora.</p>
+      <Errores error={registro.error} />
+      <label htmlFor="nombre">Nombres y apellidos</label>
+      <input id="nombre" name="nombre" required maxLength={120} autoComplete="name" />
+      <label htmlFor="ru">Registro universitario (opcional)</label>
+      <input id="ru" name="registro_universitario" maxLength={40} />
+      <label htmlFor="email">Correo</label>
+      <input id="email" name="email" type="email" required autoComplete="email" />
+      <label htmlFor="password">Contraseña (mínimo 8 caracteres)</label>
+      <CampoClave id="password" name="password" required minLength={8} autoComplete="new-password" />
+      <label htmlFor="confirmar">Repite la contraseña</label>
+      <CampoClave id="confirmar" name="confirmar" required autoComplete="new-password" />
+      <button className="primary" style={{ width: '100%', marginTop: 16 }} disabled={registro.isPending}>
+        {registro.isPending ? 'Creando…' : 'Crear mi cuenta'}
+      </button>
+      <p className="muted">
+        ¿Ya tienes cuenta? <Link to="/ingresar">Ingresa</Link>.
+      </p>
+    </form>
+  );
+}
+
+export function Cuenta() {
+  const { data, error, isPending } = useCuenta();
+  if (isPending) return <Cargando />;
+  if (error) return <ErrorConsulta error={error} />;
+  return <FormularioCuenta cuenta={data} />;
+}
+
+function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
+  const cliente = useQueryClient();
+  const navegar = useNavigate();
+  const u = cuenta.usuario,
+    esKardex = u.rol === 'kardex';
+  const [hecho, setHecho] = useState('');
+
+  const datos = useMutation({
+    mutationFn: (d: Record<string, string>) => api<DatosCuenta>('PATCH', 'cuenta', d),
+    onSuccess: r => {
+      cliente.setQueryData(claves.cuenta, r);
+      cliente.setQueryData<Sesion>(claves.sesion, a => a && { ...a, usuario: r.usuario });
+      setHecho('Datos guardados.');
+    }
+  });
+  const clave = useMutation({
+    mutationFn: (d: Record<string, string>) => api('POST', 'cuenta/clave', d),
+    onSuccess: () => setHecho('Contraseña cambiada.')
+  });
+  const salir = useMutation({
+    mutationFn: () => api('DELETE', 'sesion'),
+    onSuccess: () => {
+      // Sin esto, la página protegida ("Mi cuenta") mandaría a "Ingresar" en vez del inicio.
+      recienSalio.poner(true);
+      navegar('/', { replace: true });
+      cliente.setQueryData<Sesion>(claves.sesion, a => ({ motivos: a?.motivos ?? {}, usuario: null }));
+      cliente.removeQueries({ queryKey: ['panel'] });
+      cliente.removeQueries({ queryKey: claves.cuenta });
+      avisar(esKardex ? 'Cerraste sesión.' : 'Cerraste sesión. Tu avance quedó guardado en tu cuenta.');
+    },
+    onError: (e: Error) => avisar('No se pudo cerrar sesión: ' + e.message)
+  });
+
+  return (
+    <div className="panel cuenta">
+      <span className="eyebrow">{esKardex ? 'Personal de Kardex' : 'Estudiante'}</span>
+      <h1>Mi cuenta</h1>
+      {hecho && <p className="ok">✓ {hecho}</p>}
+      <Errores error={datos.error} />
+
+      <dl className="datos">
+        <dt>Correo</dt>
+        <dd>{u.email}</dd>
+        {!esKardex && (
+          <>
+            <dt>Documentos marcados</dt>
+            <dd>{cuenta.marcados}</dd>
+          </>
+        )}
+        <dt>Cuenta creada</dt>
+        <dd>{fechaLarga(u.creado)}</dd>
+      </dl>
+
+      <form
+        onSubmit={e => {
+          e.preventDefault();
+          setHecho('');
+          datos.mutate(formulario(e));
+        }}
+      >
+        <label htmlFor="nombre">Nombres y apellidos</label>
+        <input id="nombre" name="nombre" defaultValue={u.nombre} required maxLength={120} />
+        {!esKardex && (
+          <>
+            <label htmlFor="ru">Registro universitario</label>
+            <input id="ru" name="registro_universitario" defaultValue={u.registroUniversitario} maxLength={40} />
+          </>
+        )}
+        <button style={{ marginTop: 14 }} disabled={datos.isPending}>
+          Guardar cambios
+        </button>
+      </form>
+
+      <details className="cambiar-clave" open={!!clave.error || undefined}>
+        <summary>🔑 Cambiar mi contraseña</summary>
+        <Errores error={clave.error} />
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            setHecho('');
+            const form = e.currentTarget;
+            clave.mutate(formulario(e), { onSuccess: () => form.reset() });
+          }}
+        >
+          <label htmlFor="clave_actual">Contraseña actual</label>
+          <CampoClave id="clave_actual" name="clave_actual" required autoComplete="current-password" />
+          <label htmlFor="password">Contraseña nueva (mínimo 8 caracteres)</label>
+          <CampoClave id="password" name="password" required minLength={8} autoComplete="new-password" />
+          <label htmlFor="confirmar">Repite la contraseña nueva</label>
+          <CampoClave id="confirmar" name="confirmar" required autoComplete="new-password" />
+          <button style={{ marginTop: 14 }} disabled={clave.isPending}>
+            Cambiar contraseña
+          </button>
+        </form>
+      </details>
+
+      <div className="acciones">
+        {esKardex ? (
+          <>
+            <Link className="button primary" to="/panel">
+              Ir al panel
+            </Link>
+            <Link className="button" to="/editor">
+              Editar la guía
+            </Link>
+          </>
+        ) : (
+          <Link className="button primary" to="/">
+            Ir a mis folders
+          </Link>
+        )}
+        <button className="danger" onClick={() => salir.mutate()} disabled={salir.isPending}>
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+  );
+}
