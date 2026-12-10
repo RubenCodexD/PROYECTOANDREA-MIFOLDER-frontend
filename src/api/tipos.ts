@@ -91,6 +91,7 @@ export interface Panel {
   cartas: Conteo[];
   claveInicial: boolean;
   colacion: Colacion;
+  cambiosGuia: { id: number; creado: string; nombre: string; nivel: string; version: number; resumen: string }[];
   buscar: string;
   pagina: number;
   paginas: number;

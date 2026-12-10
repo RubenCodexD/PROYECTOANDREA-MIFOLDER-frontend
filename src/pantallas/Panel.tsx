@@ -125,6 +125,27 @@ export function Panel() {
         <TablaConteo titulo="¿En qué folder está cada estudiante?" columna="Folder" filas={data.etapas} unidad="Estudiantes" />
         <TablaConteo titulo="Cartas generadas" columna="Tipo" filas={data.cartas} unidad="Cantidad" />
       </div>
+
+      <div className="panel" style={{ marginTop: 24 }}>
+        <h2>Últimos cambios en la guía</h2>
+        <p className="muted">Quién cambió cada folder, cuándo y qué cambió.</p>
+        {!data.cambiosGuia.length ? (
+          <p className="muted">Todavía nadie editó la guía.</p>
+        ) : (
+          <ul className="historial">
+            {data.cambiosGuia.map(c => (
+              <li key={c.id}>
+                <small className="muted">
+                  {new Date(c.creado).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' })} · {c.nombre} ·
+                  versión {c.version}
+                </small>
+                <b>{c.nivel}</b>
+                <span>{c.resumen}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
 }

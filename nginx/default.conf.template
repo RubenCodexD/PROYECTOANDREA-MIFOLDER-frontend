@@ -16,6 +16,8 @@ server {
     gzip_types text/css application/javascript application/json image/svg+xml;
     # Las cabeceras de seguridad de la página van en cada "location" de abajo: las respuestas de
     # /api ya traen las suyas desde Django (si se pusieran aquí, saldrían repetidas).
+    # CSP: el navegador solo ejecuta JavaScript de este mismo sitio (nada escrito dentro del HTML
+    # ni de otros dominios). Si cambias esta política, cámbiala también en vite.config.ts (preview).
 
     # API → backend. Con una variable, nginx vuelve a buscar la IP del backend cada 30 s
     # (en Render la IP puede cambiar).
@@ -41,6 +43,8 @@ server {
     # Cualquier otra dirección (/folder/azul, /panel...) es una pantalla de React.
     location / {
         add_header Cache-Control "no-cache";
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Referrer-Policy "same-origin" always;

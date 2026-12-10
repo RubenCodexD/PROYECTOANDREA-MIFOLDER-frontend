@@ -167,15 +167,15 @@ export async function analizarRecord(datos: ArrayBuffer): Promise<ResultadoRecor
     import('pdfjs-dist/build/pdf.worker.min.mjs?url')
   ]);
   pdfjs.GlobalWorkerOptions.workerSrc = urlWorker;
+  // pdf.js 6 ya no ejecuta código del PDF (la opción isEvalSupported desapareció).
+  // Además: sin fuentes del PDF (disableFontFace) y sin scripts (enableScripting no se usa).
   const tarea = pdfjs.getDocument({
     data: new Uint8Array(datos),
-    isEvalSupported: false,
     useSystemFonts: true,
     disableFontFace: true
   });
-  let pdf: Awaited<typeof tarea.promise> | undefined;
   try {
-    pdf = await tarea.promise;
+    const pdf = await tarea.promise;
     if (pdf.numPages > 15) throw Error('Máximo 15 páginas.');
     const paginas: PaginaRecord[] = [];
     for (let i = 1; i <= pdf.numPages; i++) {
@@ -187,7 +187,6 @@ export async function analizarRecord(datos: ArrayBuffer): Promise<ResultadoRecor
     }
     return resumir(paginas);
   } finally {
-    if (pdf) await pdf.destroy();
-    else await tarea.destroy();
+    await tarea.destroy(); // libera el PDF y el worker
   }
 }

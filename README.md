@@ -38,6 +38,7 @@ Si el backend está en otra dirección, copia `.env.example` como `.env` y cambi
 | `npm test` | Pruebas de las reglas (folder, récord, cartas). |
 | `npm run typecheck` | Revisa los tipos de TypeScript. |
 | `npm run build` | Construye la página para publicar (carpeta `dist/`). |
+| `npm run preview` | Abre la página ya construida en http://localhost:4173 con la misma política de seguridad (CSP) que nginx. Úsalo antes de publicar. |
 
 ## Cómo está organizado (para aprender)
 
@@ -64,3 +65,12 @@ Si el backend está en otra dirección, copia `.env.example` como `.env` y cambi
    (por ejemplo `https://mifolder.onrender.com`).
 
 La imagen construye la página con Node y la entrega con nginx, que también reenvía `/api` al backend.
+
+## Seguridad
+
+- **CSP** (en `nginx/default.conf.template`): el navegador solo ejecuta JavaScript de este mismo
+  sitio; nada escrito dentro del HTML ni de otros dominios. Por eso el tema claro/oscuro está en
+  `public/tema.js` y no dentro de `index.html`. Si agregas algo de otro dominio (una fuente, un
+  script), hay que permitirlo en la CSP de nginx y en la de `vite.config.ts`.
+- El récord académico se lee con **pdf.js 6** dentro del navegador y nunca se envía.
+- Antes de publicar, revisa las librerías con `npm audit`.

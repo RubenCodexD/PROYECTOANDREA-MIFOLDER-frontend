@@ -98,6 +98,7 @@ export function Registro() {
       <label htmlFor="email">Correo</label>
       <input id="email" name="email" type="email" required autoComplete="email" />
       <label htmlFor="password">Contraseña (mínimo 8 caracteres)</label>
+      <small className="muted">No uses solo números, una contraseña común ni tu nombre o correo.</small>
       <CampoClave id="password" name="password" required minLength={8} autoComplete="new-password" />
       <label htmlFor="confirmar">Repite la contraseña</label>
       <CampoClave id="confirmar" name="confirmar" required autoComplete="new-password" />
@@ -205,6 +206,7 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
           <label htmlFor="clave_actual">Contraseña actual</label>
           <CampoClave id="clave_actual" name="clave_actual" required autoComplete="current-password" />
           <label htmlFor="password">Contraseña nueva (mínimo 8 caracteres)</label>
+          <small className="muted">No uses solo números, una contraseña común ni tu nombre o correo.</small>
           <CampoClave id="password" name="password" required minLength={8} autoComplete="new-password" />
           <label htmlFor="confirmar">Repite la contraseña nueva</label>
           <CampoClave id="confirmar" name="confirmar" required autoComplete="new-password" />
