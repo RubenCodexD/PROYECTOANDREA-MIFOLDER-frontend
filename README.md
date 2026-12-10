@@ -10,9 +10,9 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
 
 ## Qué hace
 
-- **Presentación:** al abrir la página se ve **KARDEX · Carrera de Ingeniería de Sistemas** con los
-  logos de la UPEA y de la carrera, fotos de la oficina de Kardex que cambian con una transición y
-  el equipo de desarrollo. Al bajar (o con "Empezar con mi folder") sigue la guía.
+- **Inicio (`/`):** presentación **KARDEX · Carrera de Ingeniería de Sistemas** con los logos de la
+  UPEA y de la carrera y fotos de la oficina de Kardex que cambian con una transición. Sus colores
+  siguen el tema claro u oscuro. Desde ahí se va a **Mis folders (`/folders`)**, la guía.
 
 - **Estudiantes:** ven los requisitos de cada folder, marcan lo que ya tienen, suben su récord
   (se lee en el navegador y **nunca se envía**) para saber cuántos certificados comprar, generan
@@ -57,7 +57,8 @@ Si el backend está en otra dirección, copia `.env.example` como `.env` y cambi
 | `src/estado/almacen.ts` | El avance del estudiante: se guarda en el navegador y se sube a su cuenta. |
 | `src/nucleo/` | Reglas sin pantalla: folders y certificados (`folder.ts`), lector del récord (`record.ts`), cartas (`cartas.ts`). Pruebas en `nucleo.test.ts`. |
 | `src/estilos/` | CSS. |
-| `src/componentes/Presentacion.tsx` | Primera pantalla del inicio: Kardex · Ingeniería de Sistemas · UPEA, fotos que cambian solas y el equipo de desarrollo. |
+| `src/componentes/Presentacion.tsx` | Pantalla de Inicio: Kardex · Ingeniería de Sistemas · UPEA y fotos que cambian solas. |
+| `src/pantallas/MisFolders.tsx` | Mis folders: los cuatro folders, el avance y los pasos. |
 | `src/assets/presentacion/` | Logos y fotos de la presentación (WebP, menos de 200 KB cada foto). |
 | `public/ejemplos/` | Imágenes de ejemplo de cada requisito: `<id del requisito>.jpg`, menos de 150 KB y 1200 px como máximo. |
 | `nginx/default.conf.template` | Configuración de nginx para producción. |
@@ -81,9 +82,11 @@ La imagen construye la página con Node y la entrega con nginx, que también ree
 - El récord académico se lee con **pdf.js 6** dentro del navegador y nunca se envía.
 - Antes de publicar, revisa las librerías con `npm audit`.
 
-## Equipo de desarrollo
+## Creado por
 
-- **Andrea Dayana Tancara Quispe** · idea y código original
+Los nombres aparecen en el pie de todas las páginas (`src/componentes/Encabezado.tsx`, función `Pie`).
+
+- **Andrea Dayana Tancara Quispe**
 - Ruben Mamani Estaca
 - Maria Yuliana Flores Callari
 - Gisel Ariana Yanique Suxo

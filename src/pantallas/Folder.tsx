@@ -58,7 +58,7 @@ function PantallaFolder({ nivel }: { nivel: Nivel }) {
   if (nivel.startsWith('crema') && !tramite.returned) {
     return (
       <>
-        <Link className="back" to="/">
+        <Link className="back" to="/folders">
           ← Mis folders
         </Link>
         <div className="panel">
@@ -123,7 +123,7 @@ function ContenidoFolder({ estado, nivel }: { estado: Estado; nivel: Nivel }) {
 
   return (
     <>
-      <Link className="back" to="/">
+      <Link className="back" to="/folders">
         ← Mis folders
       </Link>
       {compra && (

@@ -6,7 +6,6 @@ import { Cargando, NoEncontrado, PantallaError } from './componentes/Comunes';
 import { activarApariciones, activarOndas, animarEntrada } from './componentes/efectos';
 import { Encabezado, Pie } from './componentes/Encabezado';
 import { GuiaInicio } from './componentes/GuiaInicio';
-import { AvisoColacion } from './componentes/Partes';
 import { Presentacion } from './componentes/Presentacion';
 import { Sincronizar } from './componentes/Sincronizar';
 import { aviso, recienSalio } from './estado/avisos';
@@ -19,7 +18,7 @@ import { Cuenta, Ingresar, Registro } from './pantallas/Cuentas';
 import { Editor } from './pantallas/Editor';
 import { Faltan } from './pantallas/Faltan';
 import { Folder } from './pantallas/Folder';
-import { Inicio } from './pantallas/Inicio';
+import { MisFolders } from './pantallas/MisFolders';
 import { Panel } from './pantallas/Panel';
 import { PanelEstudiante } from './pantallas/PanelEstudiante';
 
@@ -51,7 +50,7 @@ function useEnlacesViejos() {
   useEffect(() => {
     if (!hash.startsWith('#') || hash.length < 2) return;
     const ruta = hash.slice(1);
-    const destino = ruta === 'inicio' ? '/' : ruta === 'editor' ? '/editor' : '/' + ruta;
+    const destino = ruta === 'inicio' ? '/folders' : '/' + ruta;
     navegar(destino, { replace: true });
   }, [hash, navegar]);
 }
@@ -88,15 +87,11 @@ export function App() {
     <>
       <Sincronizar />
       <Encabezado />
-      {/* Inicio: primero la presentación de Kardex (a todo el ancho) y, al bajar, la guía. */}
-      {pathname === '/' && (
-        <Presentacion destino="guia-folders">
-          <AvisoColacion />
-        </Presentacion>
-      )}
-      <main id="app" ref={app} style={estilo}>
+      {/* En Inicio la presentación ocupa todo el ancho de la ventana. */}
+      <main id="app" ref={app} style={estilo} className={pathname === '/' ? 'principal-completo' : undefined}>
         <Routes>
-          <Route path="/" element={<Inicio />} />
+          <Route path="/" element={<Presentacion />} />
+          <Route path="/folders" element={<MisFolders />} />
           <Route path="/folder/:nivel" element={<Folder />} />
           <Route path="/faltan" element={<Faltan />} />
           <Route path="/calculadora" element={<Calculadora />} />
@@ -138,7 +133,7 @@ export function App() {
       <div id="notice" role="status" aria-live="polite">
         {textoAviso}
       </div>
-      <GuiaInicio alInicio={pathname === '/'} />
+      <GuiaInicio alInicio={pathname === '/folders'} />
     </>
   );
 }

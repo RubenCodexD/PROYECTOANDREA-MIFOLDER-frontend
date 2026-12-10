@@ -7,7 +7,8 @@ import { abrirGuiaInicio } from '../componentes/GuiaInicio';
 import { useEstado } from '../estado/almacen';
 import { CLAVES_NIVEL, NIVELES, resumen } from '../nucleo/folder';
 
-export function Inicio() {
+/** Mis folders: la guía con los cuatro folders (antes era la página de inicio). */
+export function MisFolders() {
   const estado = useEstado();
   const { usuario, esKardex } = useUsuario();
   const { isPending } = useCatalogo();
@@ -15,7 +16,6 @@ export function Inicio() {
 
   return (
     <>
-      {/* La presentación de Kardex va arriba de esta pantalla, a todo el ancho (ver App.tsx). */}
       <div id="guia-folders">
         <section className="hero">
           <div>

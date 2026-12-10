@@ -1927,3 +1927,76 @@ nav a.nav-cta.active {
   text-align: left;
   margin: 8px 0 0;
 }
+
+/* ---------- Pie de página: "Creado por" ---------- */
+footer {
+  flex-wrap: wrap;
+}
+footer .creditos {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #8fa5ae;
+}
+/* La autora: su nombre brilla como neón, en otro color. */
+footer .creditos-autora {
+  font-weight: 700;
+  color: #ffd6f6;
+  text-shadow:
+    0 0 4px #ff4fd8,
+    0 0 10px #ff4fd8,
+    0 0 20px rgba(255, 79, 216, 0.55);
+  animation: neonAutora 3.2s ease-in-out infinite;
+}
+@keyframes neonAutora {
+  0%,
+  100% {
+    text-shadow:
+      0 0 4px #ff4fd8,
+      0 0 10px #ff4fd8,
+      0 0 20px rgba(255, 79, 216, 0.55);
+  }
+  50% {
+    text-shadow:
+      0 0 2px #ff4fd8,
+      0 0 6px rgba(255, 79, 216, 0.7),
+      0 0 12px rgba(255, 79, 216, 0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  footer .creditos-autora {
+    animation: none;
+  }
+}
+@media print {
+  footer .creditos-autora {
+    color: inherit;
+    text-shadow: none;
+  }
+}
+
+/* ---------- Encabezado en pantallas medianas (con "Inicio" en el menú) ---------- */
+header {
+  gap: 14px;
+}
+.brand,
+nav a {
+  white-space: nowrap;
+}
+@media (max-width: 1040px) and (min-width: 781px) {
+  nav a {
+    padding: 8px 10px;
+  }
+  .brand small {
+    display: none;
+  }
+}
+@media (max-width: 900px) and (min-width: 781px) {
+  /* Solo el círculo de la cuenta, sin el nombre, para que el menú entre en una fila. */
+  .cuenta-nombre {
+    display: none;
+  }
+}

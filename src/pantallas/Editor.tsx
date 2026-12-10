@@ -28,7 +28,7 @@ export function Editor() {
         {usuario ? (
           <>
             <p className="lead">Tu cuenta es de estudiante, así que no puede editar la guía.</p>
-            <Link className="button primary big" to="/">
+            <Link className="button primary big" to="/folders">
               Volver a mis folders
             </Link>
           </>
@@ -128,7 +128,7 @@ function EditorGuia({ nombre }: { nombre: string }) {
           </Link>
         </div>
       </div>
-      <Link className="back" to="/">
+      <Link className="back" to="/folders">
         ← Volver
       </Link>
       <div className="page-title">

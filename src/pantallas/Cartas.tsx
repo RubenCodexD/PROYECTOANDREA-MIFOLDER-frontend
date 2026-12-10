@@ -64,7 +64,7 @@ export function Cartas() {
 
   return (
     <>
-      <Link className="back no-print" to={desdeFolder ? `/folder/${leerEstado().level}` : '/'}>
+      <Link className="back no-print" to={desdeFolder ? `/folder/${leerEstado().level}` : '/folders'}>
         {desdeFolder ? '← Volver a mis documentos' : '← Mis folders'}
       </Link>
       <div className="page-title no-print">

@@ -34,10 +34,10 @@ export function Ingresar() {
     mutationFn: (datos: Record<string, unknown>) => api<{ usuario: Usuario }>('POST', 'sesion', datos),
     onSuccess: ({ usuario }) => {
       entrar(usuario);
-      navegar(destinoSeguro(params.get('next')) || (usuario.rol === 'kardex' ? '/panel' : '/'), { replace: true });
+      navegar(destinoSeguro(params.get('next')) || (usuario.rol === 'kardex' ? '/panel' : '/folders'), { replace: true });
     }
   });
-  if (usuario && !ingreso.isSuccess) return <Navigate to="/" replace />;
+  if (usuario && !ingreso.isSuccess) return <Navigate to="/folders" replace />;
 
   const enviar = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -76,10 +76,10 @@ export function Registro() {
     onSuccess: ({ usuario }) => {
       entrar(usuario);
       avisar('¡Cuenta creada! Tu avance ahora se guarda en tu cuenta.');
-      navegar('/', { replace: true });
+      navegar('/folders', { replace: true });
     }
   });
-  if (usuario && !registro.isSuccess) return <Navigate to="/" replace />;
+  if (usuario && !registro.isSuccess) return <Navigate to="/folders" replace />;
 
   const enviar = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -227,7 +227,7 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
             </Link>
           </>
         ) : (
-          <Link className="button primary" to="/">
+          <Link className="button primary" to="/folders">
             Ir a mis folders
           </Link>
         )}

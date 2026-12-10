@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 
 import archivo from '../assets/presentacion/archivo-kardex.webp';
 import logoSistemas from '../assets/presentacion/logo-sistemas.webp';
 import logoUpea from '../assets/presentacion/logo-upea.webp';
 import oficina from '../assets/presentacion/oficina-kardex.webp';
+import { AvisoColacion } from './Partes';
 import './presentacion.css';
 
 /** Fotos de fondo. Para agregar otra: ponla en src/assets/presentacion/ (WebP, 1600-1920 px de
@@ -14,15 +16,11 @@ const FOTOS = [
 ];
 const SEGUNDOS_POR_FOTO = 6;
 
-/** Quienes hicieron Mi Folder. La primera persona es la autora de la idea y del código original. */
-export const AUTORA = 'Andrea Dayana Tancara Quispe';
-export const EQUIPO = ['Ruben Mamani Estaca', 'Maria Yuliana Flores Callari', 'Gisel Ariana Yanique Suxo'];
-
 const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** Primera pantalla del inicio: Kardex · Ingeniería de Sistemas · UPEA, con las fotos de la oficina
-    que cambian solas. Más abajo sigue la guía de folders. */
-export function Presentacion({ destino, children }: { destino: string; children?: React.ReactNode }) {
+/** Inicio: Kardex · Carrera de Ingeniería de Sistemas · UPEA, con fotos de la oficina que cambian
+    solas. Los colores siguen el tema claro u oscuro de la página. */
+export function Presentacion() {
   const [actual, setActual] = useState(0);
   const [pausado, setPausado] = useState(sinMovimiento);
 
@@ -31,9 +29,6 @@ export function Presentacion({ destino, children }: { destino: string; children?
     const reloj = setInterval(() => setActual(i => (i + 1) % FOTOS.length), SEGUNDOS_POR_FOTO * 1000);
     return () => clearInterval(reloj);
   }, [pausado, actual]);
-
-  const bajar = () =>
-    document.getElementById(destino)?.scrollIntoView({ behavior: sinMovimiento() ? 'auto' : 'smooth' });
 
   return (
     <section className="presentacion" aria-label="Kardex · Carrera de Ingeniería de Sistemas">
@@ -53,36 +48,34 @@ export function Presentacion({ destino, children }: { destino: string; children?
       </div>
 
       <div className="presentacion-contenido">
-        <div className="presentacion-logos">
+        <div className="presentacion-sellos">
           <img className="sello sello-upea" src={logoUpea} alt="Escudo de la Universidad Pública de El Alto (UPEA)" />
+          <span className="sellos-separador" aria-hidden="true"></span>
           <img className="sello sello-sistemas" src={logoSistemas} alt="Logo de la Carrera de Ingeniería de Sistemas" />
+          <span className="sellos-texto">
+            <strong>UPEA</strong>
+            Universidad Pública de El Alto
+          </span>
         </div>
-        <span className="presentacion-universidad">Universidad Pública de El Alto</span>
+
         <h1 className="presentacion-titulo">
           <span className="kardex">Kardex</span>
           <span className="carrera">Carrera de Ingeniería de Sistemas</span>
         </h1>
         <p className="presentacion-lema">
-          <strong>Mi Folder</strong>: la guía para armar tus folders de titulación, paso a paso.
+          <strong>Mi Folder</strong> es la guía para armar tus folders de titulación paso a paso: qué documentos
+          necesitas, dónde conseguirlos y cuántos certificados comprar.
         </p>
-        {children}
-        <button type="button" className="presentacion-bajar" onClick={bajar}>
-          Empezar con mi folder <span aria-hidden="true">↓</span>
-        </button>
+        <AvisoColacion />
+        <div className="actions presentacion-acciones">
+          <Link className="button primary big" to="/folders">
+            Ver mis folders →
+          </Link>
+          <Link className="button big" to="/asistente">
+            Empezar mi trámite
+          </Link>
+        </div>
       </div>
-
-      <aside className="presentacion-equipo" aria-label="Desarrolladores">
-        <span className="equipo-titulo">Desarrollado por</span>
-        <p className="equipo-autora">
-          <strong>{AUTORA}</strong>
-          <small>Idea y código original</small>
-        </p>
-        <ul className="equipo-lista">
-          {EQUIPO.map(n => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      </aside>
 
       <div className="presentacion-controles">
         {FOTOS.map((f, i) => (

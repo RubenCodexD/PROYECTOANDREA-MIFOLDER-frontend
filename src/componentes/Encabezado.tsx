@@ -45,8 +45,8 @@ export function Encabezado() {
     return () => window.removeEventListener('scroll', alDesplazar);
   }, []);
 
-  // "Mis folders" queda marcado en el inicio y dentro de cada folder.
-  const enFolders = pathname === '/' || pathname.startsWith('/folder/');
+  // "Mis folders" queda marcado en la lista de folders y dentro de cada folder.
+  const enFolders = pathname === '/folders' || pathname.startsWith('/folder/');
 
   return (
     <header className={conSombra ? 'scrolled' : ''}>
@@ -56,7 +56,10 @@ export function Encabezado() {
         <small>BETA</small>
       </Link>
       <nav>
-        <Link to="/" className={enFolders ? 'active' : ''}>
+        <NavLink to="/" end>
+          Inicio
+        </NavLink>
+        <Link to="/folders" className={enFolders ? 'active' : ''}>
           Mis folders
         </Link>
         <NavLink to="/cartas">Cartas</NavLink>
@@ -86,6 +89,10 @@ export function Encabezado() {
   );
 }
 
+/** Quienes crearon Mi Folder. La primera es la autora: su nombre brilla en otro color. */
+const AUTORA = 'Andrea Dayana Tancara Quispe';
+const EQUIPO = ['Ruben Mamani Estaca', 'Maria Yuliana Flores Callari', 'Gisel Ariana Yanique Suxo'];
+
 export function Pie() {
   return (
     <footer>
@@ -96,6 +103,15 @@ export function Pie() {
         <br />
         Procesamiento local. El PDF no se envía ni se conserva.
       </small>
+      <p className="creditos">
+        Creado por <span className="creditos-autora">{AUTORA}</span>
+        {EQUIPO.map(n => (
+          <span key={n}>
+            <span className="creditos-coma">, </span>
+            {n}
+          </span>
+        ))}
+      </p>
     </footer>
   );
 }
