@@ -49,10 +49,10 @@ export function Modos({ alCambiar }: { alCambiar?: () => void }) {
 /** Días que faltan para el acto de colación (lo pone Kardex en el panel). */
 export function AvisoColacion() {
   const { data } = useCatalogo();
-  const { esKardex } = useUsuario();
+  const { esPersonal } = useUsuario();
   const c = data?.colacion;
   const hoyTexto = hoy();
-  if (!c?.fecha || esKardex || c.fecha < hoyTexto) return null;
+  if (!c?.fecha || esPersonal || c.fecha < hoyTexto) return null;
   const dias = Math.round((Date.parse(c.fecha) - Date.parse(hoyTexto)) / 86400000);
   return (
     <div className="aviso-colacion">

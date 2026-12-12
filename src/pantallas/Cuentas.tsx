@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { api } from '../api/cliente';
 import { claves, useCuenta, useUsuario } from '../api/consultas';
-import type { Cuenta as DatosCuenta, Sesion, Usuario } from '../api/tipos';
+import type { Cuenta as DatosCuenta, Permiso, Sesion, Usuario } from '../api/tipos';
 import { CampoClave, Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { avisar, recienSalio } from '../estado/avisos';
 
@@ -34,7 +34,12 @@ export function Ingresar() {
     mutationFn: (datos: Record<string, unknown>) => api<{ usuario: Usuario }>('POST', 'sesion', datos),
     onSuccess: ({ usuario }) => {
       entrar(usuario);
-      navegar(destinoSeguro(params.get('next')) || (usuario.rol === 'kardex' ? '/panel' : '/folders'), { replace: true });
+      navegar(
+        destinoSeguro(params.get('next')) ||
+          // Personal con contraseña temporal: primero a "Mi cuenta" para cambiarla.
+          (usuario.debeCambiarClave ? '/cuenta' : usuario.rol !== 'estudiante' ? '/kardex' : '/folders'),
+        { replace: true }
+      );
     }
   });
   if (usuario && !ingreso.isSuccess) return <Navigate to="/folders" replace />;
@@ -123,7 +128,8 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
   const cliente = useQueryClient();
   const navegar = useNavigate();
   const u = cuenta.usuario,
-    esKardex = u.rol === 'kardex';
+    esPersonal = u.rol !== 'estudiante',
+    puede = (p: Permiso) => u.permisos.includes(p);
   const [hecho, setHecho] = useState('');
 
   const datos = useMutation({
@@ -136,7 +142,11 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
   });
   const clave = useMutation({
     mutationFn: (d: Record<string, string>) => api('POST', 'cuenta/clave', d),
-    onSuccess: () => setHecho('Contraseña cambiada.')
+    onSuccess: () => {
+      setHecho('Contraseña cambiada.');
+      cliente.invalidateQueries({ queryKey: claves.sesion });
+      cliente.invalidateQueries({ queryKey: claves.cuenta });
+    }
   });
   const salir = useMutation({
     mutationFn: () => api('DELETE', 'sesion'),
@@ -147,22 +157,28 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
       cliente.setQueryData<Sesion>(claves.sesion, a => ({ motivos: a?.motivos ?? {}, usuario: null }));
       cliente.removeQueries({ queryKey: ['panel'] });
       cliente.removeQueries({ queryKey: claves.cuenta });
-      avisar(esKardex ? 'Cerraste sesión.' : 'Cerraste sesión. Tu avance quedó guardado en tu cuenta.');
+      avisar(esPersonal ? 'Cerraste sesión.' : 'Cerraste sesión. Tu avance quedó guardado en tu cuenta.');
     },
     onError: (e: Error) => avisar('No se pudo cerrar sesión: ' + e.message)
   });
 
   return (
     <div className="panel cuenta">
-      <span className="eyebrow">{esKardex ? 'Personal de Kardex' : 'Estudiante'}</span>
+      <span className="eyebrow">{u.cargo ?? 'Estudiante'}</span>
       <h1>Mi cuenta</h1>
       {hecho && <p className="ok">✓ {hecho}</p>}
+      {u.debeCambiarClave && !hecho && (
+        <p className="aviso-error">
+          ⚠️ Esta contraseña te la dio el Técnico Académico de Kardex. Cámbiala abajo, en "Cambiar mi contraseña", para
+          que solo tú la conozcas.
+        </p>
+      )}
       <Errores error={datos.error} />
 
       <dl className="datos">
         <dt>Correo</dt>
         <dd>{u.email}</dd>
-        {!esKardex && (
+        {!esPersonal && (
           <>
             <dt>Documentos marcados</dt>
             <dd>{cuenta.marcados}</dd>
@@ -181,7 +197,7 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
       >
         <label htmlFor="nombre">Nombres y apellidos</label>
         <input id="nombre" name="nombre" defaultValue={u.nombre} required maxLength={120} />
-        {!esKardex && (
+        {!esPersonal && (
           <>
             <label htmlFor="ru">Registro universitario</label>
             <input id="ru" name="registro_universitario" defaultValue={u.registroUniversitario} maxLength={40} />
@@ -192,7 +208,7 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
         </button>
       </form>
 
-      <details className="cambiar-clave" open={!!clave.error || undefined}>
+      <details className="cambiar-clave" open={!!clave.error || u.debeCambiarClave || undefined}>
         <summary>🔑 Cambiar mi contraseña</summary>
         <Errores error={clave.error} />
         <form
@@ -217,14 +233,21 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
       </details>
 
       <div className="acciones">
-        {esKardex ? (
+        {esPersonal ? (
           <>
-            <Link className="button primary" to="/panel">
-              Ir al panel
+            <Link className="button primary" to="/kardex">
+              Ir a Kardex
             </Link>
-            <Link className="button" to="/editor">
-              Editar la guía
-            </Link>
+            {puede('ver_panel') && (
+              <Link className="button" to="/panel">
+                Seguimiento de estudiantes
+              </Link>
+            )}
+            {puede('guia') && (
+              <Link className="button" to="/editor">
+                Editar la guía
+              </Link>
+            )}
           </>
         ) : (
           <Link className="button primary" to="/folders">

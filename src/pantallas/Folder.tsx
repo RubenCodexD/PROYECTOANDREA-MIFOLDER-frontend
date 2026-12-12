@@ -479,10 +479,10 @@ function LineaTiempo({ base, estado }: { base: NivelBase; estado: Estado }) {
 
 /** "¿Pausaste tu trámite?": el estudiante con cuenta le avisa a Kardex por qué. */
 function PausaTramite({ modo }: { modo: Estado['mode'] }) {
-  const { usuario, esKardex, motivos } = useUsuario();
+  const { usuario, esPersonal, motivos } = useUsuario();
   const pausa = almacenPausa.usar();
   const [enviando, setEnviando] = useState(false);
-  if (!usuario || esKardex || modo !== 'real') return null;
+  if (!usuario || esPersonal || modo !== 'real') return null;
 
   const registrar = async (datos: { motivo: string; detalle?: string | null }) => {
     setEnviando(true);

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { api } from '../api/cliente';
-import { claves, usePanel } from '../api/consultas';
+import { claves, usePanel, useUsuario } from '../api/consultas';
 import type { Catalogo, Colacion, FilaEstudiante, Panel as DatosPanel } from '../api/tipos';
 import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { fechaCorta } from '../nucleo/folder';
@@ -15,6 +15,7 @@ export function Panel() {
   const buscar = params.get('buscar') || '';
   const pagina = Number(params.get('pagina')) || 1;
   const { data, error, isPending, isFetching } = usePanel(buscar, pagina);
+  const { usuario, esTecnico, puede } = useUsuario();
   if (isPending) return <Cargando />;
   if (error) return <ErrorConsulta error={error} />;
   const r = data.resumen;
@@ -28,18 +29,29 @@ export function Panel() {
 
   return (
     <>
-      <span className="eyebrow">Solo personal de Kardex</span>
+      <span className="eyebrow">{usuario?.cargo ?? 'Personal de Kardex'}</span>
       <h1>Panel</h1>
-      <div className="actions">
-        <Link className="button primary" to="/editor">
-          Editar la guía de requisitos
-        </Link>
-      </div>
+      {(puede('guia') || esTecnico) && (
+        <div className="actions">
+          {puede('guia') && (
+            <Link className="button primary" to="/editor">
+              Editar la guía de requisitos
+            </Link>
+          )}
+          {esTecnico && (
+            <Link className="button" to="/panel/personal">
+              👥 Personal y permisos
+            </Link>
+          )}
+        </div>
+      )}
 
       {data.claveInicial && (
         <p className="aviso-error">
-          ⚠️ Tu cuenta todavía usa la contraseña de ejemplo. <Link to="/cuenta">Cámbiala en Mi cuenta</Link> antes de
-          publicar la página.
+          ⚠️ {usuario?.debeCambiarClave
+            ? 'Todavía usas la contraseña que te dieron.'
+            : 'Tu cuenta todavía usa la contraseña de ejemplo.'}{' '}
+          <Link to="/cuenta">Cámbiala en Mi cuenta</Link> para que solo tú la conozcas.
         </p>
       )}
 
@@ -54,7 +66,7 @@ export function Panel() {
         <div className="panel"><b>{r.requisitos}</b>requisitos en la guía</div>
       </div>
 
-      <FormColacion inicial={data.colacion} />
+      {puede('colacion') && <FormColacion inicial={data.colacion} />}
 
       <div className="panel" style={{ marginTop: 24 }}>
         <h2>Seguimiento de estudiantes</h2>

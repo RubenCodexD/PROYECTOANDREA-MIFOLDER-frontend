@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { api } from '../api/cliente';
-import { claves, useEstudiante } from '../api/consultas';
+import { claves, useEstudiante, useUsuario } from '../api/consultas';
 import type { DetalleEstudiante } from '../api/tipos';
 import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { fechaCorta } from '../nucleo/folder';
@@ -22,6 +22,7 @@ export function PanelEstudiante() {
 
 function Detalle({ d }: { d: DetalleEstudiante }) {
   const cliente = useQueryClient();
+  const { puede } = useUsuario();
   const e = d.estudiante,
     f = d.fila;
   const [claveNueva, setClaveNueva] = useState('');
@@ -112,30 +113,39 @@ function Detalle({ d }: { d: DetalleEstudiante }) {
           </dl>
         </div>
 
-        <div className="panel">
-          <h2>Agregar una nota</h2>
-          <p className="muted">
-            Por ejemplo: "Se le llamó el 3/11, dice que traerá el depósito la próxima semana". El estudiante no ve estas
-            notas.
-          </p>
-          <form onSubmit={enviarNota}>
-            <textarea name="detalle" rows={4} maxLength={1000} required></textarea>
-            <button style={{ marginTop: 10 }} disabled={nota.isPending}>
-              Guardar nota
-            </button>
-          </form>
-
-          <h2 style={{ marginTop: 24 }}>¿Olvidó su contraseña?</h2>
-          <p className="muted">
-            Verifica su carnet antes. Se creará una contraseña nueva y la anterior dejará de funcionar.
-          </p>
-          <button
-            disabled={clave.isPending}
-            onClick={() => confirm('¿Darle una contraseña nueva a este estudiante?') && clave.mutate()}
-          >
-            Darle una contraseña nueva
-          </button>
-        </div>
+        {(puede('notas') || puede('claves')) && (
+          <div className="panel">
+            {puede('notas') && (
+              <>
+                <h2>Agregar una nota</h2>
+                <p className="muted">
+                  Por ejemplo: "Se le llamó el 3/11, dice que traerá el depósito la próxima semana". El estudiante no
+                  ve estas notas.
+                </p>
+                <form onSubmit={enviarNota}>
+                  <textarea name="detalle" rows={4} maxLength={1000} required></textarea>
+                  <button style={{ marginTop: 10 }} disabled={nota.isPending}>
+                    Guardar nota
+                  </button>
+                </form>
+              </>
+            )}
+            {puede('claves') && (
+              <>
+                <h2 style={puede('notas') ? { marginTop: 24 } : undefined}>¿Olvidó su contraseña?</h2>
+                <p className="muted">
+                  Verifica su carnet antes. Se creará una contraseña nueva y la anterior dejará de funcionar.
+                </p>
+                <button
+                  disabled={clave.isPending}
+                  onClick={() => confirm('¿Darle una contraseña nueva a este estudiante?') && clave.mutate()}
+                >
+                  Darle una contraseña nueva
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="panel" style={{ marginTop: 24 }}>
@@ -147,7 +157,8 @@ function Detalle({ d }: { d: DetalleEstudiante }) {
             {d.historial.map(s => (
               <li key={s.id}>
                 <small className="muted">
-                  {fechaHora(s.creado)} · {s.autor === 'kardex' ? 'Kardex' : 'Estudiante'}
+                  {fechaHora(s.creado)} ·{' '}
+                  {s.autor === 'kardex' ? (s.autorNombre ? `Kardex · ${s.autorNombre}` : 'Kardex') : 'Estudiante'}
                 </small>
                 <b>{s.texto}</b>
                 {s.detalle && <span>{s.detalle}</span>}

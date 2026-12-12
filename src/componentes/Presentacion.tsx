@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
+import archivadores from '../assets/presentacion/archivadores-por-gestion.webp';
 import archivo from '../assets/presentacion/archivo-kardex.webp';
 import logoSistemas from '../assets/presentacion/logo-sistemas.webp';
 import logoUpea from '../assets/presentacion/logo-upea.webp';
+import lomos from '../assets/presentacion/lomos-upea-2026.webp';
+import mesa from '../assets/presentacion/mesa-de-empastados.webp';
 import oficina from '../assets/presentacion/oficina-kardex.webp';
+import navidad from '../assets/presentacion/oficina-navidad.webp';
+import pila from '../assets/presentacion/pila-de-proyectos.webp';
+import tapa from '../assets/presentacion/tapa-proyecto-de-grado.webp';
 import { AvisoColacion } from './Partes';
 import './presentacion.css';
 
@@ -12,7 +18,13 @@ import './presentacion.css';
     ancho, menos de 200 KB), impórtala arriba y súmala a esta lista. */
 const FOTOS = [
   { src: oficina, alt: 'Oficina de Kardex de la Carrera de Ingeniería de Sistemas', posicion: 'center 45%' },
-  { src: archivo, alt: 'Archivo de Kardex: tesis de grado y folders ordenados por gestión', posicion: 'center 60%' }
+  { src: navidad, alt: 'Oficina de Kardex decorada por Navidad, con los archivadores al fondo', posicion: 'center 62%' },
+  { src: archivo, alt: 'Archivo de Kardex: tesis de grado y folders ordenados por gestión', posicion: 'center 60%' },
+  { src: mesa, alt: 'Proyectos y tesis de grado empastados sobre la mesa de Kardex', posicion: 'center 62%' },
+  { src: pila, alt: 'Pila de proyectos de grado, tesis y trabajos dirigidos UPEA 2026', posicion: 'center 50%' },
+  { src: lomos, alt: 'Lomos de tesis y proyectos de grado empastados, UPEA 2026', posicion: 'center 50%' },
+  { src: tapa, alt: 'Tapa empastada de un proyecto de grado con el escudo de la UPEA', posicion: 'center 40%' },
+  { src: archivadores, alt: 'Archivadores de Kardex Académico Universitario ordenados por gestión', posicion: 'center 35%' }
 ];
 const SEGUNDOS_POR_FOTO = 6;
 
@@ -23,6 +35,13 @@ const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 export function Presentacion() {
   const [actual, setActual] = useState(0);
   const [pausado, setPausado] = useState(sinMovimiento);
+  // Solo se descargan la foto que se ve y la siguiente, para que Inicio cargue rápido.
+  const [cargadas, setCargadas] = useState(() => new Set([0, 1]));
+
+  useEffect(() => {
+    const siguiente = (actual + 1) % FOTOS.length;
+    setCargadas(c => (c.has(actual) && c.has(siguiente) ? c : new Set([...c, actual, siguiente])));
+  }, [actual]);
 
   useEffect(() => {
     if (pausado) return;
@@ -33,7 +52,8 @@ export function Presentacion() {
   return (
     <section className="presentacion" aria-label="Kardex · Carrera de Ingeniería de Sistemas">
       <div className="presentacion-fotos">
-        {FOTOS.map((f, i) => (
+        {FOTOS.map((f, i) =>
+          !cargadas.has(i) ? null : (
           <img
             key={f.src}
             src={f.src}
@@ -44,7 +64,8 @@ export function Presentacion() {
             decoding="async"
             fetchPriority={i === 0 ? 'high' : 'low'}
           />
-        ))}
+          )
+        )}
       </div>
 
       <div className="presentacion-contenido">

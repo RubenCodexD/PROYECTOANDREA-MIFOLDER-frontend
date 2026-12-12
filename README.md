@@ -82,9 +82,34 @@ La imagen construye la página con Node y la entrega con nginx, que también ree
 - El récord académico se lee con **pdf.js 6** dentro del navegador y nunca se envía.
 - Antes de publicar, revisa las librerías con `npm audit`.
 
-## Creado por
+## Herramientas del personal de Kardex (menú "Kardex")
 
-Los nombres aparecen en el pie de todas las páginas (`src/componentes/Encabezado.tsx`, función `Pie`).
+Cada persona ve solo lo que el Técnico Kardex Académico Universitario le permitió. **Cómo ingresa
+cada uno y qué permisos da la técnica** está en el README del backend ("Cómo ingresa cada persona").
+
+| Pantalla | Para | Archivo |
+| --- | --- | --- |
+| `/kardex` | Inicio del personal: sus herramientas. | `src/pantallas/Kardex.tsx` |
+| `/kardex/recepcion` | Auxiliar: recepción de folders con checks y hora. | `src/pantallas/Recepcion.tsx` |
+| `/kardex/informes` | Becarios: informe técnico TUS desde el récord (Word). | `src/pantallas/InformesTus.tsx` |
+| `/kardex/documentos` | Consultor(a): acta y memorándums desde el Excel (Word .zip o Excel). | `src/pantallas/DocumentosDefensa.tsx` |
+| `/panel/personal` | Técnico: personal, permisos y cambio de gestión. | `src/pantallas/PanelPersonal.tsx` |
+
+- Las plantillas Word están en `src/assets/plantillas/`. Los informes TUS usan marcas `{{NOMBRE}}`,
+  `{{CI}}`…; el acta y los memorándums usan campos de "combinar correspondencia" de Word («POSTULANTE»…),
+  con los nombres de las columnas de la hoja DATOS del Excel. Si el formato cambia en otra gestión, en
+  la pantalla de actas se puede subir otra plantilla sin tocar el código.
+- El motor está en `src/nucleo/documentos.ts` (llenar Word, leer y crear Excel) y la lectura del
+  récord en `src/nucleo/record.ts` (`leerDatosRecord`). Todo corre en el navegador: el récord y el
+  Excel no se envían a ningún servidor.
+
+## Créditos
+
+El pie de todas las páginas muestra al personal de Kardex **con cuenta activa** (técnico, consultor(a)
+y auxiliar), que sale del servidor (`GET /api/creditos`): cuando cambia el personal en otra gestión, el
+pie cambia solo. Los desarrolladores están en `src/componentes/Encabezado.tsx`, función `Pie`.
+
+Desarrolladores:
 
 - **Andrea Dayana Tancara Quispe**
 - Ruben Mamani Estaca

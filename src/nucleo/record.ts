@@ -160,8 +160,112 @@ export function elegibilidad(resultado: ResultadoRecord, nivel: 'azul' | 'naranj
   return { target, missing, hasTarget, canConfirm: hasTarget && missing === 0 };
 }
 
-/** Lee el PDF en este equipo (PDF.js corre en un "worker" para no trabar la página). */
-export async function analizarRecord(datos: ArrayBuffer): Promise<ResultadoRecord> {
+/* ---------- Datos del estudiante (para los informes de becarios y la recepción de folders) ---------- */
+
+export interface DatosRecord {
+  /** "APELLIDO PATERNO APELLIDO MATERNO NOMBRES", en mayúsculas. */
+  nombre: string;
+  ci: string;
+  /** LP, OR, CB, SC, PT, CH, TJ, BN o PD ('' si no figura). */
+  expedido: string;
+  ru: string;
+  /** Gestiones cursadas, en orden: "II/2020", "III/2011 (INVIERNO)"... (una por certificado). */
+  gestiones: string[];
+  planes: number[];
+}
+
+export const EXPEDIDOS = ['LP', 'OR', 'CB', 'SC', 'PT', 'CH', 'TJ', 'BN', 'PD'];
+const centro = (t: TextoPdf) => t.transform[4] + t.width / 2;
+
+/** Valor escrito encima de una etiqueta del encabezado (el récord pone el dato y debajo su nombre). */
+function valorSobre(items: TextoPdf[], etiqueta: TextoPdf, desde: number, hasta: number): string {
+  const y = etiqueta.transform[5];
+  const arriba = items.filter(t => {
+    const dy = t.transform[5] - y,
+      c = centro(t);
+    return t !== etiqueta && t.str.trim() && dy > 3 && dy < 40 && c >= desde && c < hasta;
+  });
+  if (!arriba.length) return '';
+  const cerca = Math.min(...arriba.map(t => t.transform[5] - y));
+  return arriba
+    .filter(t => Math.abs(t.transform[5] - y - cerca) < 1.5)
+    .sort((a, b) => a.transform[4] - b.transform[4])
+    .map(t => t.str.trim())
+    .join(' ')
+    .replace(/\s+/g, ' ');
+}
+
+/** Columnas de una fila de etiquetas: cada valor pertenece a la etiqueta más cercana en horizontal. */
+function columnas(etiquetas: TextoPdf[]) {
+  const orden = [...etiquetas].sort((a, b) => centro(a) - centro(b));
+  return orden.map((t, i) => ({
+    t,
+    desde: i ? (centro(orden[i - 1]) + centro(t)) / 2 : -Infinity,
+    hasta: i < orden.length - 1 ? (centro(t) + centro(orden[i + 1])) / 2 : Infinity
+  }));
+}
+
+const ORDEN_SEMESTRE = (rom: string, extra: string) =>
+  rom === 'I' ? 1 : rom === 'II' ? 3 : /INVIERNO/.test(extra) ? 2 : 4; // III: invierno a medio año, verano al final
+
+/** "II 2020" → "II/2020"; "III 2011-INVIERNO" → "III/2011 (INVIERNO)". null si no es una gestión. */
+export function gestionDe(texto: string): { etiqueta: string; orden: number } | null {
+  const m = /^(I{1,3})\s*[/\s-]\s*(\d{4})(?:\s*[-\s(]\s*([A-Z]+)\)?)?$/.exec(normalizar(texto).trim());
+  if (!m) return null;
+  const extra = m[3] || '';
+  return {
+    etiqueta: `${m[1]}/${m[2]}${extra ? ` (${extra})` : ''}`,
+    orden: Number(m[2]) * 10 + ORDEN_SEMESTRE(m[1], extra)
+  };
+}
+
+/** Saca nombre, C.I., expedido, R.U. y gestiones de las páginas del récord (texto de PDF.js). */
+export function datosDeRecord(paginas: TextoPdf[][]): DatosRecord {
+  const primera = paginas[0] || [];
+  const buscar = (re: RegExp) => primera.find(t => re.test(normalizar(t.str).replace(/\s+/g, ' ').trim()));
+  const pat = buscar(/^APELLIDO PATERNO$/),
+    mat = buscar(/^APELLIDO MATERNO$/),
+    nom = buscar(/^NOMBRES?(\(S\))?$/),
+    ci = buscar(/CEDULA DE IDENTIDAD/),
+    ru = buscar(/REGISTRO UNIVERSITARIO/);
+  if (!nom || !ci || !ru)
+    throw Error('No se encontraron los datos del estudiante en el récord. ¿Es el PDF original del récord académico?');
+  const fila1 = columnas([pat, mat, nom].filter((t): t is TextoPdf => !!t)),
+    fila2 = columnas([ci, ru, buscar(/^FECHA DE EMISION$/)].filter((t): t is TextoPdf => !!t));
+  const de = (cols: ReturnType<typeof columnas>, t?: TextoPdf) => {
+    const c = cols.find(x => x.t === t);
+    return c ? valorSobre(primera, c.t, c.desde, c.hasta) : '';
+  };
+  const nombre = [de(fila1, pat), de(fila1, mat), de(fila1, nom)].filter(Boolean).join(' ');
+  const ciTexto = normalizar(de(fila2, ci)).replace(/\./g, ' ').trim();
+  const mci = /^(\d{4,12}(?:-[0-9A-Z]{1,3})?)\s*([A-Z]{2})?$/.exec(ciTexto);
+  const ruTexto = de(fila2, ru).replace(/\D/g, '');
+  if (!nombre || !mci || !ruTexto) throw Error('No se pudieron leer el nombre, el C.I. o el R.U. del récord.');
+
+  const vistas = new Map<string, number>();
+  for (const items of paginas) {
+    const columna = items.find(t => normalizar(t.str).trim() === 'GESTION');
+    if (!columna) continue;
+    for (const t of items) {
+      if (Math.abs(centro(t) - centro(columna)) > 25 || t.transform[5] >= columna.transform[5]) continue;
+      const g = gestionDe(t.str);
+      if (g) vistas.set(g.etiqueta, g.orden);
+    }
+  }
+  const gestiones = [...vistas.entries()].sort((a, b) => a[1] - b[1]).map(([e]) => e);
+  const planes = planesDe(paginas.flat().map(t => t.str).join(' '));
+  return {
+    nombre: normalizar(nombre).replace(/\s+/g, ' ').trim(),
+    ci: mci[1],
+    expedido: EXPEDIDOS.includes(mci[2] || '') ? mci[2] : '',
+    ru: ruTexto,
+    gestiones,
+    planes
+  };
+}
+
+/** Abre el PDF en este equipo (PDF.js corre en un "worker" para no trabar la página). */
+async function conPdf<T>(datos: ArrayBuffer, leer: (pdf: any, OPS: OpsPdf) => Promise<T>): Promise<T> {
   const [pdfjs, { default: urlWorker }] = await Promise.all([
     import('pdfjs-dist'),
     import('pdfjs-dist/build/pdf.worker.min.mjs?url')
@@ -177,16 +281,37 @@ export async function analizarRecord(datos: ArrayBuffer): Promise<ResultadoRecor
   try {
     const pdf = await tarea.promise;
     if (pdf.numPages > 15) throw Error('Máximo 15 páginas.');
-    const paginas: PaginaRecord[] = [];
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const pagina = await pdf.getPage(i),
-        texto = await pagina.getTextContent(),
-        operadores = await pagina.getOperatorList();
-      const items = texto.items.filter((t): t is TextoPdf & typeof t => 'str' in t);
-      paginas.push(leerPagina(items, operadores, pagina.view[2] - pagina.view[0], pdfjs.OPS as unknown as OpsPdf));
-    }
-    return resumir(paginas);
+    return await leer(pdf, pdfjs.OPS as unknown as OpsPdf);
   } finally {
     await tarea.destroy(); // libera el PDF y el worker
   }
+}
+
+const textos = (contenido: { items: unknown[] }) =>
+  contenido.items.filter((t): t is TextoPdf => !!t && typeof t === 'object' && 'str' in t);
+
+/** Cuenta los certificados del récord (para el estudiante). */
+export function analizarRecord(datos: ArrayBuffer): Promise<ResultadoRecord> {
+  return conPdf(datos, async (pdf, OPS) => {
+    const paginas: PaginaRecord[] = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const pagina = await pdf.getPage(i),
+        items = textos(await pagina.getTextContent()),
+        operadores = await pagina.getOperatorList();
+      paginas.push(leerPagina(items, operadores, pagina.view[2] - pagina.view[0], OPS));
+    }
+    return resumir(paginas);
+  });
+}
+
+/** Lee nombre, C.I., expedido, R.U. y gestiones del récord (para el personal de Kardex). */
+export function leerDatosRecord(datos: ArrayBuffer): Promise<DatosRecord> {
+  return conPdf(datos, async pdf => {
+    const paginas: TextoPdf[][] = [];
+    for (let i = 1; i <= pdf.numPages; i++) paginas.push(textos(await (await pdf.getPage(i)).getTextContent()));
+    const texto = normalizar(paginas.flat().map(t => t.str).join(' '));
+    if (!texto.includes('RECORD ACADEMICO'))
+      throw Error('El archivo debe ser el récord académico de asignaturas aprobadas.');
+    return datosDeRecord(paginas);
+  });
 }

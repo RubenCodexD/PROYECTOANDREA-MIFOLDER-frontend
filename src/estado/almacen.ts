@@ -77,7 +77,7 @@ function subirCambios(e: Estado) {
     clearTimeout(esperaAvance);
     esperaAvance = setTimeout(enviarAvance, 600);
   }
-  if (usuario?.rol !== 'kardex') return;
+  if (!usuario?.permisos.includes('guia')) return;
   for (const l of CLAVES_NIVEL) {
     const foto = fotoGuia(e, l);
     if (foto === guiaSincronizada[l] || versiones[l] === undefined) continue;

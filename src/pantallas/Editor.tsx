@@ -17,9 +17,9 @@ const NOMBRES: Record<Nivel, string> = {
 
 /** Editor de la guía: solo con la cuenta de Kardex. Los cambios se guardan para todos. */
 export function Editor() {
-  const { usuario, esKardex, cargando } = useUsuario();
+  const { usuario, esPersonal, puede, cargando } = useUsuario();
   if (cargando) return <Cargando />;
-  if (!esKardex)
+  if (!puede('guia'))
     return (
       <section className="lock">
         <div className="lock-icon">🔐</div>
@@ -27,9 +27,13 @@ export function Editor() {
         <h1>Editor de la guía</h1>
         {usuario ? (
           <>
-            <p className="lead">Tu cuenta es de estudiante, así que no puede editar la guía.</p>
-            <Link className="button primary big" to="/folders">
-              Volver a mis folders
+            <p className="lead">
+              {esPersonal
+                ? 'Tu cuenta no tiene permiso para editar la guía. Pídelo al Técnico Académico de Kardex.'
+                : 'Tu cuenta es de estudiante, así que no puede editar la guía.'}
+            </p>
+            <Link className="button primary big" to={esPersonal ? '/panel' : '/folders'}>
+              {esPersonal ? 'Volver al panel' : 'Volver a mis folders'}
             </Link>
           </>
         ) : (

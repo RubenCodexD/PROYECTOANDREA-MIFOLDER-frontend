@@ -10,7 +10,7 @@ import { CLAVES_NIVEL, NIVELES, resumen } from '../nucleo/folder';
 /** Mis folders: la guía con los cuatro folders (antes era la página de inicio). */
 export function MisFolders() {
   const estado = useEstado();
-  const { usuario, esKardex } = useUsuario();
+  const { usuario, esPersonal, puede } = useUsuario();
   const { isPending } = useCatalogo();
   const totalRequisitos = CLAVES_NIVEL.reduce((n, l) => n + estado.catalog[l].length, 0);
 
@@ -66,10 +66,15 @@ export function MisFolders() {
             <span>récords enviados a internet</span>
           </div>
         </section>
-        {esKardex ? (
+        {esPersonal ? (
           <div className="callout info compact">
-            🗂️ Estás como <strong>personal de Kardex</strong>. <Link to="/panel">Ver panel</Link> o{' '}
-            <Link to="/editor">editar la guía</Link>.
+            🗂️ Estás como <strong>{usuario?.cargo}</strong>. <Link to="/kardex">Ir a tus herramientas de Kardex</Link>
+            {puede('guia') && (
+              <>
+                {' '}o <Link to="/editor">editar la guía</Link>
+              </>
+            )}
+            .
           </div>
         ) : usuario ? (
           <div className="callout info compact">

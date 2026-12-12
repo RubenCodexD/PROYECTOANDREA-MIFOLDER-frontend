@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 
 import { useUsuario } from './api/consultas';
+import type { Permiso } from './api/tipos';
 import { Cargando, NoEncontrado, PantallaError } from './componentes/Comunes';
 import { activarApariciones, activarOndas, animarEntrada } from './componentes/efectos';
 import { Encabezado, Pie } from './componentes/Encabezado';
@@ -21,23 +22,46 @@ import { Folder } from './pantallas/Folder';
 import { MisFolders } from './pantallas/MisFolders';
 import { Panel } from './pantallas/Panel';
 import { PanelEstudiante } from './pantallas/PanelEstudiante';
+import { PanelPersonal } from './pantallas/PanelPersonal';
+import { Kardex } from './pantallas/Kardex';
+import { RecepcionDetalle, RecepcionLista } from './pantallas/Recepcion';
+
+// Herramientas del personal que pesan más (plantillas Word y Excel): se descargan solo al abrirlas.
+const InformesTus = lazy(() => import('./pantallas/InformesTus').then(m => ({ default: m.InformesTus })));
+const DocumentosDefensa = lazy(() => import('./pantallas/DocumentosDefensa').then(m => ({ default: m.DocumentosDefensa })));
 
 const ACENTO = { blue: '#2669bd', orange: '#b85b16', cream: '#8c702a' };
 
-/** Solo con sesión (y, si se pide, solo para Kardex). */
-function Protegida({ kardex = false, children }: { kardex?: boolean; children: ReactNode }) {
-  const { usuario, esKardex, cargando } = useUsuario();
+/** Solo con sesión (y, si se pide, solo para quien tiene ese permiso o para el técnico). */
+function Protegida({
+  permiso,
+  tecnico = false,
+  personal = false,
+  children
+}: {
+  permiso?: Permiso;
+  tecnico?: boolean;
+  personal?: boolean;
+  children: ReactNode;
+}) {
+  const { usuario, esPersonal, esTecnico, puede, cargando } = useUsuario();
   const { pathname } = useLocation();
   const salio = recienSalio.usar();
   if (cargando) return <Cargando />;
   if (!usuario && salio) return <Navigate to="/" replace />;
   if (!usuario) return <Navigate to={`/ingresar?next=${encodeURIComponent(pathname)}`} replace />;
-  if (kardex && !esKardex)
+  if ((permiso && !puede(permiso)) || (tecnico && !esTecnico) || (personal && !esPersonal))
     return (
       <PantallaError
         icono="🔒"
-        titulo="Esta página es solo para Kardex"
-        texto="Tu cuenta es de estudiante, así que no puede entrar aquí."
+        titulo={esPersonal ? 'No tienes permiso para esta página' : 'Esta página es solo para Kardex'}
+        texto={
+          esPersonal
+            ? tecnico
+              ? 'Solo el Técnico Académico de Kardex puede entrar aquí.'
+              : 'Pide este permiso al Técnico Académico de Kardex.'
+            : 'Tu cuenta es de estudiante, así que no puede entrar aquí.'
+        }
       />
     );
   return children;
@@ -79,6 +103,11 @@ export function App() {
     document.querySelectorAll('.lightbox').forEach(x => x.remove());
   }, [pathname]);
 
+  // En Inicio la página no se desplaza: menú, presentación y pie caben en la pantalla.
+  useEffect(() => {
+    document.documentElement.classList.toggle('inicio-fijo', pathname === '/');
+  }, [pathname]);
+
   // Cada folder tiene su color.
   const nivel = pathname.match(/^\/folder\/([a-z_]+)/)?.[1];
   const estilo = esNivel(nivel) ? ({ '--accent': ACENTO[NIVELES[nivel].color] } as CSSProperties) : undefined;
@@ -113,7 +142,7 @@ export function App() {
           <Route
             path="/panel"
             element={
-              <Protegida kardex>
+              <Protegida permiso="ver_panel">
                 <Panel />
               </Protegida>
             }
@@ -121,8 +150,60 @@ export function App() {
           <Route
             path="/panel/estudiantes/:id"
             element={
-              <Protegida kardex>
+              <Protegida permiso="ver_panel">
                 <PanelEstudiante />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/panel/personal"
+            element={
+              <Protegida tecnico>
+                <PanelPersonal />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/kardex"
+            element={
+              <Protegida personal>
+                <Kardex />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/kardex/recepcion"
+            element={
+              <Protegida permiso="recepcion">
+                <RecepcionLista />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/kardex/recepcion/:id"
+            element={
+              <Protegida permiso="recepcion">
+                <RecepcionDetalle />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/kardex/informes"
+            element={
+              <Protegida permiso="informes">
+                <Suspense fallback={<Cargando />}>
+                  <InformesTus />
+                </Suspense>
+              </Protegida>
+            }
+          />
+          <Route
+            path="/kardex/documentos"
+            element={
+              <Protegida permiso="documentos">
+                <Suspense fallback={<Cargando />}>
+                  <DocumentosDefensa />
+                </Suspense>
               </Protegida>
             }
           />

@@ -1928,42 +1928,112 @@ nav a.nav-cta.active {
   margin: 8px 0 0;
 }
 
-/* ---------- Pie de página: "Creado por" ---------- */
+/* ---------- Pie de página que sigue el tema + personal de Kardex + "Desarrolladores" ----------
+   Tema claro: pie claro. Tema oscuro: pie oscuro.
+   Los nombres brillan (neón) con colores de cada tema: la autora con su propio color y un brillo que
+   late; el resto del equipo con otro color y un brillo suave. Letra Source Sans 3 (parecida a Calibri). */
 footer {
   flex-wrap: wrap;
+  background: var(--surface);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  transition:
+    background 0.4s,
+    color 0.4s;
+  /* Tema claro: verde azulado (Mi Folder) para la autora y azul para el equipo. */
+  --neon-autora: #14b8a6;
+  --neon-autora-texto: #0f766e;
+  --neon-equipo: #60a5fa;
+  --neon-equipo-texto: #1d4ed8;
+}
+footer strong {
+  color: var(--ink);
+}
+[data-theme='dark'] footer {
+  background: #070f13;
+  color: #a9bcc4;
+  border-top-color: transparent;
+  /* Tema oscuro: ámbar dorado para la autora y violeta para el equipo. */
+  --neon-autora: #fbbf24;
+  --neon-autora-texto: #fde68a;
+  --neon-equipo: #a78bfa;
+  --neon-equipo-texto: #ede9fe;
+}
+[data-theme='dark'] footer strong {
+  color: #fff;
 }
 footer .creditos {
   flex-basis: 100%;
   margin: 6px 0 0;
   padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 12.5px;
-  line-height: 1.7;
-  color: #8fa5ae;
+  border-top: 1px solid var(--line);
+  font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
 }
-/* La autora: su nombre brilla como neón, en otro color. */
+[data-theme='dark'] footer .creditos,
+[data-theme='dark'] footer .creditos-kardex {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+/* Personal de Kardex: arriba de los desarrolladores, uno debajo del otro. */
+footer .creditos-kardex {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  padding: 14px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+footer .creditos-nombre {
+  color: var(--ink);
+}
+[data-theme='dark'] footer .creditos-nombre {
+  color: #fff;
+}
+/* Con el personal de Kardex arriba, los desarrolladores ya no llevan su propia línea separadora. */
+footer .creditos-kardex + .creditos {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+footer .creditos-autora,
+footer .creditos-equipo {
+  font-weight: 400;
+  transition:
+    color 0.5s,
+    text-shadow 0.5s;
+}
 footer .creditos-autora {
-  font-weight: 700;
-  color: #ffd6f6;
+  color: var(--neon-autora-texto);
   text-shadow:
-    0 0 4px #ff4fd8,
-    0 0 10px #ff4fd8,
-    0 0 20px rgba(255, 79, 216, 0.55);
+    0 0 6px color-mix(in srgb, var(--neon-autora) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--neon-autora) 35%, transparent);
   animation: neonAutora 3.2s ease-in-out infinite;
 }
+footer .creditos-equipo {
+  color: var(--neon-equipo-texto);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--neon-equipo) 35%, transparent);
+}
+/* Sobre fondo oscuro el neón puede ser más intenso. */
+[data-theme='dark'] footer .creditos-autora {
+  text-shadow:
+    0 0 4px var(--neon-autora),
+    0 0 10px color-mix(in srgb, var(--neon-autora) 80%, transparent),
+    0 0 20px color-mix(in srgb, var(--neon-autora) 45%, transparent);
+}
+[data-theme='dark'] footer .creditos-equipo {
+  text-shadow:
+    0 0 3px var(--neon-equipo),
+    0 0 8px color-mix(in srgb, var(--neon-equipo) 55%, transparent);
+}
+/* El brillo de la autora late: baja y vuelve a subir. */
 @keyframes neonAutora {
-  0%,
-  100% {
-    text-shadow:
-      0 0 4px #ff4fd8,
-      0 0 10px #ff4fd8,
-      0 0 20px rgba(255, 79, 216, 0.55);
-  }
   50% {
     text-shadow:
-      0 0 2px #ff4fd8,
-      0 0 6px rgba(255, 79, 216, 0.7),
-      0 0 12px rgba(255, 79, 216, 0.35);
+      0 0 2px color-mix(in srgb, var(--neon-autora) 40%, transparent),
+      0 0 6px color-mix(in srgb, var(--neon-autora) 20%, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1972,7 +2042,8 @@ footer .creditos-autora {
   }
 }
 @media print {
-  footer .creditos-autora {
+  footer .creditos-autora,
+  footer .creditos-equipo {
     color: inherit;
     text-shadow: none;
   }

@@ -8,9 +8,27 @@ export interface Usuario {
   primerNombre: string;
   email: string;
   registroUniversitario: string;
-  rol: 'estudiante' | 'kardex';
+  rol: Rol;
+  /** Nombre del cargo (null para estudiantes). */
+  cargo: string | null;
+  /** Lo que puede hacer en el panel. El técnico tiene todos; un estudiante, ninguno. */
+  permisos: Permiso[];
+  /** El técnico le dio una contraseña: debe cambiarla en "Mi cuenta". */
+  debeCambiarClave: boolean;
   creado: string;
 }
+
+/** "kardex" es el Técnico Académico de Kardex: da permisos al resto del personal. */
+export type Rol = 'estudiante' | 'kardex' | 'auxiliar' | 'consultor' | 'becario';
+export type Permiso =
+  | 'ver_panel'
+  | 'notas'
+  | 'claves'
+  | 'guia'
+  | 'colacion'
+  | 'recepcion'
+  | 'informes'
+  | 'documentos';
 
 export interface Sesion {
   usuario: Usuario | null;
@@ -102,5 +120,75 @@ export interface Panel {
 export interface DetalleEstudiante {
   estudiante: { id: number; nombre: string; email: string; registroUniversitario: string; creado: string };
   fila: FilaEstudiante;
-  historial: { id: number; creado: string; autor: 'estudiante' | 'kardex'; texto: string; detalle: string }[];
+  historial: {
+    id: number;
+    creado: string;
+    autor: 'estudiante' | 'kardex';
+    /** Quién del personal escribió la nota (null en notas antiguas). */
+    autorNombre: string | null;
+    texto: string;
+    detalle: string;
+  }[];
+}
+
+/** Una persona del personal de Kardex (lo que ve el técnico en "Personal"). */
+export interface Persona {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: Rol;
+  cargo: string;
+  /** Cómo sale su cargo en el pie ('' = el nombre del cargo). */
+  cargoTexto: string;
+  permisos: Permiso[];
+  activo: boolean;
+  esTecnico: boolean;
+  debeCambiarClave: boolean;
+  creado: string;
+}
+
+export interface Personal {
+  personas: Persona[];
+  cargos: { clave: Rol; texto: string; permisosIniciales: Permiso[] }[];
+  permisos: { clave: Permiso; texto: string }[];
+  cambios: { id: number; creado: string; nombre: string; persona: string; resumen: string }[];
+}
+
+/** Personal de Kardex que sale en el pie (cambia solo cuando cambia el personal). */
+export interface Creditos {
+  kardex: { cargo: string; nombre: string }[];
+}
+
+export type TipoFolder = 'azul' | 'naranja' | 'crema_ts' | 'crema_lic';
+export type EstadoDocumento = 'entregado' | 'no_aplica' | 'falta';
+
+/** Recepción de un folder (la registra el auxiliar de Kardex). */
+export interface Recepcion {
+  id: number;
+  nombre: string;
+  ci: string;
+  expedido: string;
+  ru: string;
+  tipo: TipoFolder;
+  tipoNombre: string;
+  recibido: string;
+  completoDesde: string | null;
+  completo: boolean;
+  faltan: number;
+  total: number;
+  registradoPor: string;
+  revisadoPor: string | null;
+  actualizado: string;
+  documentos?: { codigo: string; titulo: string; estado: EstadoDocumento }[];
+  observaciones?: string;
+}
+
+export interface ListaRecepciones {
+  resumen: { total: number; hoy: number; completos: number; pendientes: number };
+  tipos: { clave: TipoFolder; texto: string }[];
+  expedidos: string[];
+  pagina: number;
+  paginas: number;
+  encontrados: number;
+  filas: Recepcion[];
 }

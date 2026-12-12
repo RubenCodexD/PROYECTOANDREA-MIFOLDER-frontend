@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import '@fontsource/source-sans-3/400.css'; // letra de los créditos (parecida a Calibri)
 import { Link, NavLink, useLocation } from 'react-router';
 
-import { useUsuario } from '../api/consultas';
+import { useCreditos, useUsuario } from '../api/consultas';
 
 function BotonTema() {
   const [oscuro, setOscuro] = useState(() => document.documentElement.dataset.theme === 'dark');
@@ -33,10 +34,31 @@ function BotonTema() {
   );
 }
 
+/** Guarda la altura real de un elemento en una variable CSS (por ejemplo --alto-encabezado) y la
+    actualiza si cambia: en el celular el menú ocupa dos filas y el pie es más alto. Con eso, la
+    presentación de Inicio ocupa exactamente lo que queda de la pantalla. */
+function useAltoEnVariable(ref: RefObject<HTMLElement | null>, variable: string) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const medir = () => document.documentElement.style.setProperty(variable, el.getBoundingClientRect().height + 'px');
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    window.addEventListener('resize', medir); // también al girar el celular o cambiar la ventana
+    return () => {
+      observador.disconnect();
+      window.removeEventListener('resize', medir);
+    };
+  }, [ref, variable]);
+}
+
 export function Encabezado() {
-  const { usuario, esKardex } = useUsuario();
+  const { usuario, esPersonal } = useUsuario();
   const { pathname } = useLocation();
   const [conSombra, setConSombra] = useState(false);
+  const encabezado = useRef<HTMLElement>(null);
+  useAltoEnVariable(encabezado, '--alto-encabezado');
 
   useEffect(() => {
     const alDesplazar = () => setConSombra(window.scrollY > 8);
@@ -47,9 +69,10 @@ export function Encabezado() {
 
   // "Mis folders" queda marcado en la lista de folders y dentro de cada folder.
   const enFolders = pathname === '/folders' || pathname.startsWith('/folder/');
+  const enKardex = /^\/(kardex|panel|editor)(\/|$)/.test(pathname);
 
   return (
-    <header className={conSombra ? 'scrolled' : ''}>
+    <header ref={encabezado} className={conSombra ? 'scrolled' : ''}>
       <Link className="brand" to="/">
         <span className="logo" aria-hidden="true"></span>
         Mi Folder
@@ -64,7 +87,11 @@ export function Encabezado() {
         </Link>
         <NavLink to="/cartas">Cartas</NavLink>
         <NavLink to="/guia">Ayuda</NavLink>
-        {esKardex && <NavLink to="/panel">Panel Kardex</NavLink>}
+        {esPersonal && (
+          <Link to="/kardex" className={enKardex ? 'active' : ''}>
+            Kardex
+          </Link>
+        )}
         <NavLink to="/asistente" className={({ isActive }) => 'nav-cta' + (isActive ? ' active' : '')}>
           Empezar
         </NavLink>
@@ -89,13 +116,18 @@ export function Encabezado() {
   );
 }
 
-/** Quienes crearon Mi Folder. La primera es la autora: su nombre brilla en otro color. */
+/** Desarrolladores de Mi Folder. Todos los nombres brillan; el de la autora, con otro color y más fuerte. */
 const AUTORA = 'Andrea Dayana Tancara Quispe';
 const EQUIPO = ['Ruben Mamani Estaca', 'Maria Yuliana Flores Callari', 'Gisel Ariana Yanique Suxo'];
 
 export function Pie() {
+  const pie = useRef<HTMLElement>(null);
+  useAltoEnVariable(pie, '--alto-pie');
+  // El personal de Kardex sale de sus cuentas (técnico, consultor(a) y auxiliar activos). Cuando
+  // cambia la gestión y el técnico actualiza al personal, el pie cambia solo.
+  const kardex = useCreditos().data?.kardex ?? [];
   return (
-    <footer>
+    <footer ref={pie}>
       <strong>Mi Folder</strong>
       <span>Orientación académica · Ingeniería de Sistemas</span>
       <small>
@@ -103,12 +135,21 @@ export function Pie() {
         <br />
         Procesamiento local. El PDF no se envía ni se conserva.
       </small>
+      {kardex.length > 0 && (
+        <ul className="creditos-kardex">
+          {kardex.map(p => (
+            <li key={p.nombre}>
+              <span className="creditos-cargo">{p.cargo}:</span> <span className="creditos-nombre">{p.nombre}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="creditos">
-        Creado por <span className="creditos-autora">{AUTORA}</span>
+        Desarrolladores: <span className="creditos-autora">{AUTORA}</span>
         {EQUIPO.map(n => (
           <span key={n}>
             <span className="creditos-coma">, </span>
-            {n}
+            <span className="creditos-equipo">{n}</span>
           </span>
         ))}
       </p>
