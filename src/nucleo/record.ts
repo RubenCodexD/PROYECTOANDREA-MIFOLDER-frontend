@@ -9,6 +9,8 @@ export interface FilaRecord {
   code: string;
   level: number;
   folio: string;
+  /** Plan de estudios de la materia (0 si no figura en la fila). */
+  plan?: number;
   y: number;
 }
 export interface PaginaRecord {
@@ -23,6 +25,8 @@ export interface ResultadoRecord {
   maxLevel: number;
   total: number;
   plans: number[];
+  /** Materias de un plan anterior (homologadas) cuando el récord tiene dos planes. */
+  homologadas: number;
 }
 /** Lo mínimo que se usa de cada texto que entrega PDF.js. */
 export interface TextoPdf {
@@ -93,9 +97,11 @@ export function leerPagina(items: TextoPdf[], operadores: OperadoresPdf, ancho: 
       f = numeroEn(folioX, 7);
     if (!indice || !n || n > 12 || !misma.some(t => normalizar(t.str).trim() === 'APROBADO'))
       throw Error('Una fila no tiene el formato esperado. No se emitió una cantidad de compra.');
-    const plan = planX === null ? 0 : Number(numeroEn(planX, 7));
+    // El plan de la fila: "P.E. N°3" (o el número bajo una columna "PLAN").
+    const plan =
+      misma.flatMap(t => planesDe(t.str))[0] ?? (planX === null ? 0 : Number(numeroEn(planX, 7)) || 0);
     if (plan >= 1 && plan <= 20) planes.add(plan);
-    filas.push({ index: Number(indice.str), code: token.str.trim(), level: n, folio: f, y });
+    filas.push({ index: Number(indice.str), code: token.str.trim(), level: n, folio: f, plan, y });
   }
   if (!filas.length)
     throw Error('No se encontraron filas legibles. Se requiere el PDF digital original; no una foto o escaneo.');
@@ -149,7 +155,15 @@ export function resumir(paginas: PaginaRecord[]): ResultadoRecord {
     throw Error('Hay filas repetidas o faltantes. Se requiere el PDF completo.');
   if (franjas < 1) throw Error('No se identificaron los separadores con suficiente certeza. Consulta a Kardex.');
   const planes = [...new Set(paginas.flatMap(p => p.plans || []))].sort((a, b) => a - b);
-  return { rows: filas, bands: franjas, maxLevel: Math.max(...filas.map(r => r.level)), total, plans: planes };
+  // Con dos planes, las materias del plan anterior son las homologadas (se cuentan aparte).
+  let homologadas = 0;
+  if (planes.length > 1) {
+    if (filas.some(r => !r.plan))
+      throw Error('El récord tiene dos planes de estudios y no se identificó el plan de cada materia. Consulta a Kardex.');
+    const nuevo = Math.max(...planes);
+    homologadas = filas.filter(r => r.plan! < nuevo).length;
+  }
+  return { rows: filas, bands: franjas, maxLevel: Math.max(...filas.map(r => r.level)), total, plans: planes, homologadas };
 }
 
 export function elegibilidad(resultado: ResultadoRecord, nivel: 'azul' | 'naranja') {

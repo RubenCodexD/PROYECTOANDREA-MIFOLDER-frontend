@@ -11,6 +11,7 @@ import { claves, usePersonal } from '../api/consultas';
 import type { Permiso, Persona, Personal, Rol } from '../api/tipos';
 import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { recienSalio } from '../estado/avisos';
+import { LogoPersonal } from './LogoPersonal';
 
 /** Marca o desmarca un permiso. Cualquier permiso necesita "ver_panel"; sin "ver_panel" no queda ninguno. */
 export function alternarPermiso(lista: Permiso[], permiso: Permiso, orden: Permiso[]): Permiso[] {
@@ -76,6 +77,8 @@ export function PanelPersonal() {
           <p className="muted">Todavía no agregaste a nadie. Usa el formulario de arriba.</p>
         )}
       </div>
+
+      <LogoPersonal />
 
       <EntregarCargo datos={data} />
 

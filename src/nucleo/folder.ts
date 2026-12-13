@@ -1,6 +1,8 @@
 /* Mi Folder · Lógica central
    Niveles, estado inicial, validación del estado guardado, avance
-   y regla de certificados: filas × 3 + 5, redondeado a la decena superior.
+   y regla de certificados. Un plan: líneas × 3 + 5, redondeado a la decena superior.
+   Dos planes (homologación): líneas × 3, más las materias del plan anterior de 8 en 8 (cada grupo,
+   completo o no, son 3 certificados), más 5 extras. No se redondea.
    No usa React: se puede probar sola (folder.test.ts). */
 
 export type Nivel = 'azul' | 'naranja' | 'crema_ts' | 'crema_lic';
@@ -42,6 +44,8 @@ export interface Compra {
   cost: number;
   total: number;
   lines?: number;
+  /** Materias del plan anterior (solo récords con dos planes). */
+  homologadas?: number;
   plans?: number[];
 }
 
@@ -194,19 +198,24 @@ export function validar(entrada: unknown): Estado {
       returned = delivered && w.returned === true;
     let purchase: Compra | null = null;
     const p = w.purchase;
+    const h = Number.isSafeInteger(p?.homologadas) && p.homologadas >= 1 && p.homologadas <= 1000 ? p.homologadas : 0;
+    const n = p?.lines;
+    const cuadra =
+      Number.isSafeInteger(n) && n >= 1 && n <= 1000 && calcularCertificados(n, h).quantity === p?.quantity;
     if (
       p &&
       Number.isInteger(p.quantity) &&
       p.quantity > 0 &&
-      p.quantity <= 3010 &&
-      p.quantity % 10 === 0 &&
+      p.quantity <= 6010 &&
+      (h ? cuadra : p.quantity % 10 === 0) &&
       p.cost === p.quantity * 3 &&
       p.total === p.cost + 10
     ) {
       purchase = { quantity: p.quantity, cost: p.cost, total: p.total };
-      const n = p.lines;
-      if (Number.isSafeInteger(n) && n >= 1 && n <= 1000 && calcularCertificados(n).quantity === p.quantity)
+      if (cuadra) {
         purchase.lines = n;
+        if (h) purchase.homologadas = h;
+      }
       const planes = p.plans;
       if (
         Array.isArray(planes) &&
@@ -241,14 +250,31 @@ export function resumen(s: Estado, l: Nivel = s.level) {
   };
 }
 
-/** Certificados de calificaciones a comprar según las filas (franjas) del récord. */
-export function calcularCertificados(lineas: number) {
+/** Certificados de calificaciones a comprar según las líneas negras del récord.
+    `homologadas`: materias del plan anterior, cuando el récord tiene dos planes. */
+export function calcularCertificados(lineas: number, homologadas = 0) {
   if (!Number.isSafeInteger(lineas) || lineas < 1 || lineas > 1000)
     throw Error('Ingresa entre 1 y 1000 líneas enteras.');
-  const base = lineas * 3 + 5,
-    quantity = Math.ceil(base / 10) * 10,
+  if (!Number.isSafeInteger(homologadas) || homologadas < 0 || homologadas > 1000)
+    throw Error('Cantidad de materias homologadas no válida.');
+  const porLineas = lineas * 3,
+    porHomologacion = Math.ceil(homologadas / 8) * 3,
+    extras = 5,
+    base = porLineas + porHomologacion + extras,
+    quantity = homologadas ? base : Math.ceil(base / 10) * 10,
     cost = quantity * 3;
-  return { lines: lineas, base, quantity, cost, conclusion: 10, total: cost + 10 };
+  return {
+    lines: lineas,
+    homologadas,
+    porLineas,
+    porHomologacion,
+    extras,
+    base,
+    quantity,
+    cost,
+    conclusion: 10,
+    total: cost + 10
+  };
 }
 
 /* ---------- Etapas del trámite ---------- */

@@ -3,12 +3,16 @@
    2) Se revisa con checks cada documento del folder (según la guía): entregado, no aplica o falta.
    La hora de recepción queda guardada, junto con quién registró y quién revisó. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { api } from '../api/cliente';
 import { claves, useCatalogo, useRecepcion, useRecepciones, useUsuario } from '../api/consultas';
-import type { EstadoDocumento, ListaRecepciones, Recepcion as DatosRecepcion, TipoFolder } from '../api/tipos';
+import type { EstadoDocumento, ListaRecepciones, Recepcion as DatosRecepcion, RequisitoAcademico, TipoFolder } from '../api/tipos';
+import { Ejemplo } from '../componentes/Ejemplo';
+import { crearExcel, descargar, TIPO_XLSX } from '../nucleo/documentos';
+import { pdfConformidad } from '../nucleo/conformidad';
+import { BuscarPorCI, CargarInscritos, useInscritos } from './Inscritos';
 import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { EXPEDIDOS, leerDatosRecord } from '../nucleo/record';
 
@@ -56,8 +60,57 @@ export function LeerRecord({ alLeer }: { alLeer: (d: Awaited<ReturnType<typeof l
   );
 }
 
+/** Opciones de la ventana emergente según el tipo de folder. */
+const CASOS: Record<'ts' | 'lic', { valor: RequisitoAcademico; titulo: string; detalle: string }[]> = {
+  ts: [
+    {
+      valor: 'ts_monografia',
+      titulo: 'Venció TODAS las materias de 6º semestre',
+      detalle: 'Puede hacer Técnico Superior, pero CON monografía.'
+    },
+    {
+      valor: 'ts_directo',
+      titulo: 'Venció TODAS las materias de 8º semestre',
+      detalle: 'Técnico Superior SIN monografía: trámite directo.'
+    }
+  ],
+  lic: [
+    {
+      valor: 'licenciatura',
+      titulo: 'Venció TODO, incluido Taller de Grado II',
+      detalle: 'Puede hacer el trámite de Licenciatura.'
+    }
+  ]
+};
+
+/** Exporta las recepciones (con los filtros puestos) a un Excel. */
+async function exportarExcel(filtro: URLSearchParams) {
+  const q = new URLSearchParams(filtro);
+  q.delete('pagina');
+  q.set('todas', '1');
+  const { filas } = await api<{ filas: DatosRecepcion[] }>('GET', `recepciones?${q}`);
+  if (!filas.length) throw Error('No hay recepciones con esos filtros.');
+  const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-BO') : '');
+  const hora = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '';
+  const cabecera = ['N°', 'C.I.', 'EXPEDIDO', 'R.U.', 'NOMBRE', 'FECHA DE RECEPCIÓN', 'HORA', 'RECIBIDO POR', 'TRÁMITE QUE DEJA', 'REQUISITO ACADÉMICO', 'ESTADO', 'FECHA DE DESPACHO', 'DESPACHADO POR'];
+  const cuerpo = filas.map((r, i) => [
+    i + 1, r.ci, r.expedido, r.ru, r.nombre, fecha(r.recibido), hora(r.recibido), r.registradoPor, r.tipoNombre,
+    r.requisitoTexto ?? '', r.completo ? 'Completo' : `Faltan ${r.faltan} de ${r.total}`,
+    fecha(r.despachado), r.despachadoPor ?? ''
+  ]);
+  descargar(
+    await crearExcel([{ nombre: 'Recepciones', filas: [cabecera, ...cuerpo] }]),
+    `Recepcion_de_folders_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    TIPO_XLSX
+  );
+}
+
 export function RecepcionLista() {
   const [params, setParams] = useSearchParams();
+  const { esTecnico } = useUsuario();
+  const inscritos = useInscritos().data;
+  const [exportacion, setExportacion] = useState('');
   const filtro = params.toString();
   const { data, error, isPending, isFetching } = useRecepciones(filtro);
   if (isPending) return <Cargando />;
@@ -84,6 +137,14 @@ export function RecepcionLista() {
         <div className="panel"><b>{r.total}</b>recepciones en total</div>
       </div>
 
+      {esTecnico ? (
+        <CargarInscritos />
+      ) : (
+        !!inscritos && !inscritos.total && (
+          <p className="aviso-error">El técnico todavía no cargó la lista de inscritos: escribe los datos a mano.</p>
+        )
+      )}
+
       <NuevaRecepcion datos={data} />
 
       <div className="panel" style={{ marginTop: 24 }}>
@@ -109,6 +170,25 @@ export function RecepcionLista() {
           </select>
           <button>Buscar</button>
         </form>
+        <div className="actions exportar-recepciones">
+          <label htmlFor="desde">
+            Desde <input id="desde" type="date" value={params.get('desde') || ''} onChange={e => cambiar('desde', e.target.value)} />
+          </label>
+          <label htmlFor="hasta">
+            Hasta <input id="hasta" type="date" value={params.get('hasta') || ''} onChange={e => cambiar('hasta', e.target.value)} />
+          </label>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => {
+              setExportacion('');
+              exportarExcel(params).catch((e: Error) => setExportacion(e.message));
+            }}
+          >
+            📊 Descargar en Excel
+          </button>
+        </div>
+        {exportacion && <p className="aviso-error">{exportacion}</p>}
         {!data.filas.length ? (
           <p className="muted">Todavía no hay recepciones{filtro ? ' con ese filtro' : ''}.</p>
         ) : (
@@ -171,8 +251,10 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
   const vacio = { nombre: '', ci: '', expedido: 'LP', ru: '' };
   const [campos, setCampos] = useState(vacio);
   const [tipo, setTipo] = useState<TipoFolder>('azul');
+  const [confirmando, setConfirmando] = useState(false);
   const crear = useMutation({
-    mutationFn: () => api<{ recepcion: DatosRecepcion }>('POST', 'recepciones', { ...campos, tipo }),
+    mutationFn: (requisito: RequisitoAcademico) =>
+      api<{ recepcion: DatosRecepcion }>('POST', 'recepciones', { ...campos, tipo, requisito }),
     onSuccess: r => {
       cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
       navegar(`/kardex/recepcion/${r.recepcion.id}`);
@@ -181,11 +263,12 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
   const poner = (c: keyof typeof vacio, v: string) => setCampos(a => ({ ...a, [c]: v }));
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    crear.mutate();
+    setConfirmando(true); // primero la ventana emergente con el requisito académico
   };
   return (
     <details className="panel nueva-persona" open>
       <summary>📥 Recibir un folder</summary>
+      <BuscarPorCI alEncontrar={i => setCampos(a => ({ ...a, nombre: i.nombre, ci: i.ci, ru: i.ru }))} />
       <LeerRecord alLeer={d => setCampos({ nombre: d.nombre, ci: d.ci, expedido: d.expedido || 'LP', ru: d.ru })} />
       {crear.error && (
         <div className="aviso-error">
@@ -229,6 +312,17 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
           Registrar recepción (hora: ahora) y revisar documentos →
         </button>
       </form>
+      {confirmando && (
+        <VentanaRequisito
+          grupo={tipo === 'azul' || tipo === 'crema_ts' ? 'ts' : 'lic'}
+          nombre={campos.nombre}
+          alCancelar={() => setConfirmando(false)}
+          alConfirmar={r => {
+            setConfirmando(false);
+            crear.mutate(r);
+          }}
+        />
+      )}
     </details>
   );
 }
@@ -256,6 +350,8 @@ function Revision({ r }: { r: DatosRecepcion }) {
     Object.fromEntries((r.documentos ?? []).map(d => [d.codigo, d.estado]))
   );
   const [obs, setObs] = useState(r.observaciones ?? '');
+  const [ejemplo, setEjemplo] = useState<string | null>(null);
+  const { usuario } = useUsuario();
   const [hecho, setHecho] = useState('');
   const condicion = (codigo: string) => catalogo?.catalog[r.tipo]?.find(q => q.id === codigo)?.condition;
   const guardar = useMutation({
@@ -264,6 +360,13 @@ function Revision({ r }: { r: DatosRecepcion }) {
       cliente.setQueryData(claves.recepcion(r.id), res);
       cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
       setHecho(res.recepcion.completo ? 'Guardado. El folder está completo.' : `Guardado. Faltan ${res.recepcion.faltan} documento(s).`);
+    }
+  });
+  const despacho = useMutation({
+    mutationFn: (despachado: boolean) => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { despachado }),
+    onSuccess: res => {
+      cliente.setQueryData(claves.recepcion(r.id), res);
+      cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
     }
   });
   const borrar = useMutation({
@@ -289,6 +392,18 @@ function Revision({ r }: { r: DatosRecepcion }) {
         <dd>{r.ru}</dd>
         <dt>Hora de recepción</dt>
         <dd>{horaRecepcion(r.recibido)} · registró {r.registradoPor}</dd>
+        {r.requisitoTexto && (
+          <>
+            <dt>Requisito académico</dt>
+            <dd>{r.requisitoTexto}</dd>
+          </>
+        )}
+        {r.despachado && (
+          <>
+            <dt>Despachado</dt>
+            <dd>{horaRecepcion(r.despachado)} · entregó {r.despachadoPor}</dd>
+          </>
+        )}
         {r.revisadoPor && (
           <>
             <dt>Última revisión</dt>
@@ -317,6 +432,9 @@ function Revision({ r }: { r: DatosRecepcion }) {
               <div>
                 <strong>{d.titulo}</strong>
                 {condicion(d.codigo) && <small className="muted">Caso: {condicion(d.codigo)}</small>}
+                <button type="button" className="ver-ejemplo" aria-expanded={ejemplo === d.codigo} onClick={() => setEjemplo(ejemplo === d.codigo ? null : d.codigo)}>
+                  📷 {ejemplo === d.codigo ? 'Ocultar ejemplo' : 'Ver ejemplo'}
+                </button>
               </div>
               <div className="revision-opciones" role="radiogroup" aria-label={d.titulo}>
                 {ESTADOS.map(e => (
@@ -331,6 +449,11 @@ function Revision({ r }: { r: DatosRecepcion }) {
                   </label>
                 ))}
               </div>
+              {ejemplo === d.codigo && (
+                <div className="revision-ejemplo">
+                  <Ejemplo id={d.codigo} titulo={d.titulo} vacio={<p className="muted">Todavía no hay imagen de ejemplo para este documento.</p>} />
+                </div>
+              )}
             </li>
           ))}
         </ol>
@@ -353,6 +476,88 @@ function Revision({ r }: { r: DatosRecepcion }) {
           )}
         </div>
       </div>
+
+      <div className="panel" style={{ marginTop: 20 }}>
+        <h2>📝 Carta de conformidad y despacho</h2>
+        <p className="muted">
+          Para entregar el folder: imprime la carta con los datos del estudiante y los documentos marcados como entregados,
+          que la firme y luego marca el folder como despachado. Guarda la revisión antes de imprimir.
+        </p>
+        <div className="actions">
+          <button
+            type="button"
+            className="button primary"
+            onClick={async () => {
+              const url = URL.createObjectURL(await pdfConformidad(r, usuario?.nombre ?? ''));
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `Conformidad_${r.ci}_${r.tipo}.pdf`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 2000);
+            }}
+          >
+            📄 Carta de conformidad (PDF)
+          </button>
+          {!r.despachado ? (
+            <button type="button" className="button" disabled={despacho.isPending} onClick={() => confirm('¿Marcar el folder como despachado (entregado al estudiante)?') && despacho.mutate(true)}>
+              ✅ Marcar como despachado
+            </button>
+          ) : (
+            esTecnico && (
+              <button type="button" className="button" disabled={despacho.isPending} onClick={() => despacho.mutate(false)}>
+                Anular despacho
+              </button>
+            )
+          )}
+        </div>
+        {despacho.error && (
+          <div className="aviso-error">
+            <Errores error={despacho.error} />
+          </div>
+        )}
+      </div>
     </>
+  );
+}
+
+/** Ventana emergente antes de recibir: confirma hasta qué semestre venció el estudiante. */
+function VentanaRequisito({
+  grupo,
+  nombre,
+  alConfirmar,
+  alCancelar
+}: {
+  grupo: 'ts' | 'lic';
+  nombre: string;
+  alConfirmar: (r: RequisitoAcademico) => void;
+  alCancelar: () => void;
+}) {
+  const ventana = useRef<HTMLDialogElement>(null);
+  const [elegido, setElegido] = useState<RequisitoAcademico | ''>('');
+  useEffect(() => {
+    ventana.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={ventana} className="ventana-requisito" onClose={alCancelar}>
+      <h2>Antes de recibir: ¿qué ya venció?</h2>
+      <p className="muted">{nombre}. Revisa en su récord y marca el caso.</p>
+      {CASOS[grupo].map(c => (
+        <label key={c.valor} className={elegido === c.valor ? 'elegido' : ''}>
+          <input type="radio" name="requisito" checked={elegido === c.valor} onChange={() => setElegido(c.valor)} />
+          <span>
+            <b>{c.titulo}</b>
+            <small>{c.detalle}</small>
+          </span>
+        </label>
+      ))}
+      <div className="actions">
+        <button type="button" className="primary" disabled={!elegido} onClick={() => elegido && alConfirmar(elegido)}>
+          Sí, confirmado: registrar recepción
+        </button>
+        <button type="button" className="button" onClick={alCancelar}>
+          Cancelar
+        </button>
+      </div>
+    </dialog>
   );
 }

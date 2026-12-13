@@ -11,7 +11,9 @@ import oficina from '../assets/presentacion/oficina-kardex.webp';
 import navidad from '../assets/presentacion/oficina-navidad.webp';
 import pila from '../assets/presentacion/pila-de-proyectos.webp';
 import tapa from '../assets/presentacion/tapa-proyecto-de-grado.webp';
+import { useCreditos } from '../api/consultas';
 import { AvisoColacion } from './Partes';
+import { useLogoKardex } from './LogoKardex';
 import './presentacion.css';
 
 /** Fotos de fondo. Para agregar otra: ponla en src/assets/presentacion/ (WebP, 1600-1920 px de
@@ -33,6 +35,8 @@ const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 /** Inicio: Kardex · Carrera de Ingeniería de Sistemas · UPEA, con fotos de la oficina que cambian
     solas. Los colores siguen el tema claro u oscuro de la página. */
 export function Presentacion() {
+  const logoKardex = useLogoKardex();
+  const gestion = useCreditos().data?.gestion;
   const [actual, setActual] = useState(0);
   const [pausado, setPausado] = useState(sinMovimiento);
   // Solo se descargan la foto que se ve y la siguiente, para que Inicio cargue rápido.
@@ -73,6 +77,7 @@ export function Presentacion() {
           <img className="sello sello-upea" src={logoUpea} alt="Escudo de la Universidad Pública de El Alto (UPEA)" />
           <span className="sellos-separador" aria-hidden="true"></span>
           <img className="sello sello-sistemas" src={logoSistemas} alt="Logo de la Carrera de Ingeniería de Sistemas" />
+          <img className="sello sello-kardex" src={logoKardex.src} alt="Logo de Kardex Académico" />
           <span className="sellos-texto">
             <strong>UPEA</strong>
             Universidad Pública de El Alto
@@ -80,7 +85,13 @@ export function Presentacion() {
         </div>
 
         <h1 className="presentacion-titulo">
-          <span className="kardex">Kardex</span>
+          <span className="kardex-fila">
+            {/* Adorno: el mismo logo ya está descrito en los sellos de arriba. */}
+            <span className="kardex-logo" aria-hidden="true" title={gestion ? `Kardex Académico · Gestión ${gestion}` : undefined}>
+              <img src={logoKardex.src} alt="" />
+            </span>
+            <span className="kardex">Kardex</span>
+          </span>
           <span className="carrera">Carrera de Ingeniería de Sistemas</span>
         </h1>
         <p className="presentacion-lema">

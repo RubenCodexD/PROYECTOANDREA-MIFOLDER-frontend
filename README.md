@@ -18,6 +18,8 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
   (se lee en el navegador y **nunca se envía**) para saber cuántos certificados comprar, generan
   sus cartas en PDF y ven lo que les falta. Sin cuenta, su avance queda en el navegador; con
   cuenta, se guarda en el servidor.
+- **Enlaces (`/enlaces`):** Inscripciones (notas, formulario, seguimiento y certificados), Matriculación
+  (matrícula y Formulario 01) y el Aula virtual (Moodle). La lista está en `src/pantallas/Enlaces.tsx`.
 - **Personal de Kardex:** editor de la guía, panel de seguimiento de estudiantes y fecha de colación.
 
 ## Cómo correrlo en tu computadora
@@ -92,7 +94,7 @@ cada uno y qué permisos da la técnica** está en el README del backend ("Cómo
 | `/kardex` | Inicio del personal: sus herramientas. | `src/pantallas/Kardex.tsx` |
 | `/kardex/recepcion` | Auxiliar: recepción de folders con checks y hora. | `src/pantallas/Recepcion.tsx` |
 | `/kardex/informes` | Becarios: informe técnico TUS desde el récord (Word). | `src/pantallas/InformesTus.tsx` |
-| `/kardex/documentos` | Consultor(a): acta y memorándums desde el Excel (Word .zip o Excel). | `src/pantallas/DocumentosDefensa.tsx` |
+| `/kardex/documentos` | Consultor(a): acta y memorándums desde el cronograma (fila 4) o la hoja DATOS. Word en .zip por postulante, un solo Word por tipo, o Excel. | `src/pantallas/DocumentosDefensa.tsx` |
 | `/panel/personal` | Técnico: personal, permisos y cambio de gestión. | `src/pantallas/PanelPersonal.tsx` |
 
 - Las plantillas Word están en `src/assets/plantillas/`. Los informes TUS usan marcas `{{NOMBRE}}`,
@@ -102,6 +104,23 @@ cada uno y qué permisos da la técnica** está en el README del backend ("Cómo
 - El motor está en `src/nucleo/documentos.ts` (llenar Word, leer y crear Excel) y la lectura del
   récord en `src/nucleo/record.ts` (`leerDatosRecord`). Todo corre en el navegador: el récord y el
   Excel no se envían a ningún servidor.
+
+## Certificados de calificaciones (Calculadora)
+
+La regla está en `src/nucleo/folder.ts` (`calcularCertificados`):
+
+- **Un plan:** líneas negras × 3 + 5, redondeado a la decena superior.
+- **Dos planes (con homologación):** líneas negras × 3, más las materias del plan anterior de 8 en 8
+  (cada grupo, completo o no, son 3 certificados), más 5 extras. No se redondea.
+  Ejemplo: 21 líneas y 19 materias del plan 3 → 63 + 9 + 5 = **77**.
+
+## Logo de Kardex y gestión
+
+El logo sale en Inicio junto a los escudos de UPEA y Sistemas, y más grande antes de la
+palabra KARDEX (gira al pasar el mouse). El Técnico Académico lo cambia en
+**Kardex → Personal y permisos → Logo de Kardex** (se guarda en la base de datos). En la misma pantalla
+está **Gestión**, el año que sale en el pie (si no se fija, es el año actual).
+El logo original está en `src/assets/presentacion/logo-kardex.webp`.
 
 ## Créditos
 

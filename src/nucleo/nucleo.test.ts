@@ -69,6 +69,36 @@ describe('avance', () => {
   });
 });
 
+describe('certificados con dos planes (homologación)', () => {
+  it('21 líneas y 19 materias del plan anterior: 63 + 9 + 5 = 77', () => {
+    expect(calcularCertificados(21, 19)).toMatchObject({
+      porLineas: 63, porHomologacion: 9, extras: 5, quantity: 77, cost: 231, total: 241
+    });
+  });
+  it('cada grupo de 8, completo o no, son 3', () => {
+    expect(calcularCertificados(10, 8).porHomologacion).toBe(3);
+    expect(calcularCertificados(10, 9).porHomologacion).toBe(6);
+    expect(calcularCertificados(10, 16).porHomologacion).toBe(6);
+  });
+  it('un solo plan sigue igual (redondea a la decena)', () => {
+    expect(calcularCertificados(21)).toMatchObject({ base: 68, quantity: 70, homologadas: 0 });
+  });
+  it('cuenta las materias del plan anterior y exige el plan de cada fila', () => {
+    const fila = (index: number, plan: number) => ({ index, code: 'SIS-' + index, level: 8, folio: '1', plan, y: index });
+    const pagina = (rows: ReturnType<typeof fila>[]): PaginaRecord => ({ rows, bands: 2, total: rows.length, plans: [3, 4] });
+    expect(resumir([pagina([fila(1, 3), fila(2, 3), fila(3, 4)])]).homologadas).toBe(2);
+    expect(() => resumir([pagina([fila(1, 3), fila(2, 0)])])).toThrow('plan de cada materia');
+  });
+  it('la compra de 77 se conserva al volver a abrir la página', () => {
+    const s = estadoInicial();
+    const compra = { quantity: 77, cost: 231, total: 241, lines: 21, homologadas: 19, plans: [3, 4] };
+    s.workflow.azul = { screened: true, delivered: false, returned: false, purchase: compra };
+    expect(validar(JSON.parse(JSON.stringify(s))).workflow.azul.purchase).toEqual(compra);
+    s.workflow.azul.purchase = { ...compra, quantity: 76, cost: 228, total: 238 };
+    expect(validar(JSON.parse(JSON.stringify(s))).workflow.azul.purchase).toBeNull();
+  });
+});
+
 describe('validar lo guardado', () => {
   it('limpia marcas de requisitos que no existen y compras inventadas', () => {
     const s = estadoInicial();

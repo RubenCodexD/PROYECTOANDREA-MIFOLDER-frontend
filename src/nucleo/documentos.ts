@@ -405,6 +405,44 @@ export async function generarDocx(
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
+/** Un solo Word con el documento de la plantilla repetido (una sección por registro, cada una en
+    hoja nueva), como lo hace "combinar correspondencia". */
+export async function generarDocxUnido(plantilla: ArrayBuffer, registros: Registro[]): Promise<Uint8Array> {
+  if (!registros.length) throw Error('No hay registros para generar.');
+  const JSZip = await cargarZip();
+  const zip = await JSZip.loadAsync(plantilla);
+  const archivo = zip.file('word/document.xml');
+  if (!archivo) throw Error('La plantilla no es un documento de Word (.docx).');
+  const xml = await archivo.async('string');
+  const m = /^([\s\S]*<w:body>)([\s\S]*?)(<w:sectPr(?:\s[^>]*)?(?:\/>|>(?:(?!<w:sectPr)[\s\S])*<\/w:sectPr>))(\s*<\/w:body>[\s\S]*)$/.exec(xml);
+  if (!m) throw Error('No se pudo leer la estructura de la plantilla.');
+  const [, antes, cuerpo, seccion, despues] = m;
+  // Cada sección empieza en una hoja nueva (aunque la plantilla diga otra cosa).
+  const salto = seccion.replace(/<w:type w:val="[^"]*"\/>/g, '');
+  let ids = 1000;
+  const copias = registros.map((r, i) => {
+    let parte = combinarCampos(cuerpo, r);
+    parte = parte
+      .replace(/ w14:(paraId|textId)="[^"]*"/g, '')
+      .replace(/ wp14:(anchorId|editId)="[^"]*"/g, '')
+      .replace(/<w:bookmark(Start|End)\b[^>]*\/>/g, '')
+      // Los identificadores de dibujos y cuadros de texto no pueden repetirse dentro de un Word.
+      .replace(/(<wp:docPr\b[^>]*?\sid=")\d+(")/g, (_, a, b) => `${a}${ids++}${b}`);
+    if (i > 0)
+      parte = parte
+        .replace(/(<v:(?:shape|shapetype|rect|group|oval|line)\b[^>]*?\sid=")([^"]+)(")/g, `$1$2_${i}$3`)
+        .replace(/(\so:spid=")([^"]+)(")/g, `$1$2_${i}$3`)
+        .replace(/(\stype="#[^"]+)(")/g, `$1_${i}$2`);
+    return parte + (i < registros.length - 1 ? `<w:p><w:pPr>${salto}</w:pPr></w:p>` : '');
+  });
+  zip.file('word/document.xml', antes + copias.join('') + seccion + despues);
+  for (const p of Object.keys(zip.files).filter(n => /^word\/(header|footer)\d*\.xml$/.test(n)))
+    zip.file(p, combinarCampos(await zip.file(p)!.async('string'), registros[0]));
+  const ajustes = zip.file('word/settings.xml');
+  if (ajustes) zip.file('word/settings.xml', (await ajustes.async('string')).replace(/<w:mailMerge>[\s\S]*?<\/w:mailMerge>/, ''));
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
 /** Junta varios archivos en un .zip (por ejemplo, todas las actas y memorándums de una defensa). */
 export async function crearZip(archivos: { nombre: string; datos: Uint8Array }[]): Promise<Uint8Array> {
   const JSZip = await cargarZip();

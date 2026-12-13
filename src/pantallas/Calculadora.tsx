@@ -41,7 +41,7 @@ export function Calculadora() {
   const confirmar = () => {
     if (lectura.estado !== 'listo' || !confirmado) return avisar('Confirma la revisión del plan completo por Kardex.');
     if (!elegibilidad(lectura.resultado, nivel).canConfirm) return;
-    const v = calcularCertificados(lectura.resultado.bands);
+    const v = calcularCertificados(lectura.resultado.bands, lectura.resultado.homologadas);
     actualizar(b => {
       b.workflow[nivel].screened = true;
       b.workflow[nivel].purchase = {
@@ -49,6 +49,7 @@ export function Calculadora() {
         cost: v.cost,
         total: v.total,
         lines: v.lines,
+        ...(v.homologadas ? { homologadas: v.homologadas } : {}),
         plans: lectura.resultado.plans || []
       };
       b.level = nivel;
@@ -179,6 +180,12 @@ function Resultado({
       <h3>✅ Récord leído correctamente</h3>
       <p>Encontramos materias de nivel {e.target} con sus folios.</p>
       {planes && <p>📘 {planes}</p>}
+      {resultado.homologadas > 0 && (
+        <p>
+          🔁 Como tienes dos planes, las {resultado.homologadas} materias del plan anterior (homologadas) se cuentan
+          aparte, de 8 en 8.
+        </p>
+      )}
       <p>Falta un último paso:</p>
       <label className="inline">
         <input type="checkbox" checked={confirmado} onChange={ev => setConfirmado(ev.target.checked)} /> Confirmo que

@@ -199,6 +199,10 @@ main.principal-completo {
   background: #fff;
   box-shadow: 0 0 0 2px var(--azul-sistemas);
 }
+.sello-kardex {
+  background: #000;
+  box-shadow: 0 0 0 2px #c9a227;
+}
 .sellos-separador {
   width: 1px;
   height: 60%;
@@ -234,6 +238,45 @@ main.principal-completo {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* Logo de Kardex donde empieza el título: KARDEX se corre a la derecha. Casi de su mismo alto. Al pasar el mouse (o al
+   tocarlo en el celular) gira como una moneda y se enciende un aro dorado. */
+.kardex-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 26px);
+}
+.kardex-logo {
+  flex: none;
+  width: clamp(3rem, min(17vw, 21cqh), 10rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  perspective: 600px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  transition:
+    box-shadow 0.35s,
+    scale 0.35s;
+}
+.kardex-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.kardex-logo:hover,
+.kardex-logo:active {
+  scale: 1.1;
+  box-shadow:
+    0 0 0 3px #c9a227,
+    0 0 34px 8px rgba(201, 162, 39, 0.55);
+}
+.kardex-logo:hover img,
+.kardex-logo:active img {
+  transform: rotateY(360deg);
 }
 .presentacion-titulo .carrera {
   display: flex;
@@ -368,6 +411,9 @@ main.principal-completo {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kardex-logo img {
+    transition: none;
+  }
   .presentacion-fotos img,
   .presentacion-contenido {
     transition: opacity 0.2s;

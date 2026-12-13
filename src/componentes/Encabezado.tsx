@@ -85,6 +85,7 @@ export function Encabezado() {
         <Link to="/folders" className={enFolders ? 'active' : ''}>
           Mis folders
         </Link>
+        <NavLink to="/enlaces">Enlaces</NavLink>
         <NavLink to="/cartas">Cartas</NavLink>
         <NavLink to="/guia">Ayuda</NavLink>
         {esPersonal && (
@@ -125,10 +126,11 @@ export function Pie() {
   useAltoEnVariable(pie, '--alto-pie');
   // El personal de Kardex sale de sus cuentas (técnico, consultor(a) y auxiliar activos). Cuando
   // cambia la gestión y el técnico actualiza al personal, el pie cambia solo.
-  const kardex = useCreditos().data?.kardex ?? [];
+  const creditos = useCreditos().data;
+  const kardex = creditos?.kardex ?? [];
   return (
     <footer ref={pie}>
-      <strong>Mi Folder</strong>
+      <strong>Mi Folder{creditos?.gestion ? ` · Gestión ${creditos.gestion}` : ''}</strong>
       <span>Orientación académica · Ingeniería de Sistemas</span>
       <small>
         Guía de apoyo. La aprobación corresponde a Kardex.

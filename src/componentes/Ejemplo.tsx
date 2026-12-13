@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { leerImagen, urlEjemplo } from '../utilidades/imagenes';
 
 /** Imagen de ejemplo de un documento (si existe). Al tocarla se ve grande. */
-export function Ejemplo({ id, titulo }: { id: string; titulo: string }) {
-  const [src, setSrc] = useState<string | null>(null);
+export function Ejemplo({ id, titulo, vacio = null }: { id: string; titulo: string; vacio?: ReactNode }) {
+  // undefined = buscando · null = no hay imagen
+  const [src, setSrc] = useState<string | null | undefined>(undefined);
   const [grande, setGrande] = useState(false);
 
   useEffect(() => {
@@ -15,6 +16,7 @@ export function Ejemplo({ id, titulo }: { id: string; titulo: string }) {
       if (guardada) return setSrc(guardada);
       const prueba = new Image();
       prueba.onload = () => vigente && setSrc(prueba.src);
+      prueba.onerror = () => vigente && setSrc(null);
       prueba.src = urlEjemplo(id);
     });
     return () => {
@@ -29,7 +31,8 @@ export function Ejemplo({ id, titulo }: { id: string; titulo: string }) {
     return () => document.removeEventListener('keydown', conTecla);
   }, [grande]);
 
-  if (!src) return null;
+  if (src === undefined) return null;
+  if (src === null) return <>{vacio}</>;
   return (
     <figure className="example-fig">
       <figcaption>📷 Así se ve este documento</figcaption>

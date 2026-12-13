@@ -2,7 +2,7 @@
    Se sube el Excel de la defensa (la hoja DATOS, con las mismas columnas que usa la combinación de
    correspondencia de Word) y se generan el acta y los memorándums de presidente, secretario, vocal y
    tutor en Word, más una planilla de control en Excel. Todo en esta computadora: el Excel no se envía. */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
 import acta from '../assets/plantillas/acta-defensa.docx?url';
@@ -19,14 +19,18 @@ import {
   descargar,
   formatoFecha,
   generarDocx,
+  generarDocxUnido,
   leerExcel,
   registrosDeExcel,
   sinAcentos,
+  TIPO_DOCX,
   TIPO_XLSX,
   TIPO_ZIP,
+  type Hoja,
   type Registro,
   type Valor
 } from '../nucleo/documentos';
+import { cronogramaDeExcel, tieneCronograma, type ConfigDefensa } from '../nucleo/listas';
 
 interface Plantilla {
   clave: string;
@@ -64,8 +68,50 @@ const fechaDefensa = (r: Registro) => {
   return f ? formatoFecha(f, "dddd d 'de' MMMM 'de' yyyy") : texto(r.FECHA_DEFENSA);
 };
 
+const hoyTexto = () => {
+  const d = new Date();
+  return formatoFecha(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), "d 'de' MMMM 'de' yyyy");
+};
+
+/** Datos que no están en el cronograma (la hoja CONFIG del Excel anterior). Se recuerdan. */
+function configInicial(): ConfigDefensa {
+  const porDefecto: ConfigDefensa = {
+    fechaMemo: hoyTexto(), fechaResolucion: '', gestion: String(new Date().getFullYear()),
+    prefijoPresidente: 'P', prefijoSecretario: 'S', prefijoVocal: 'V', prefijoTutor: 'T',
+    nroInicial: 1, nroInicialTutor: 1
+  };
+  try {
+    return { ...porDefecto, ...JSON.parse(localStorage.getItem('defensa-config') || '{}'), fechaMemo: porDefecto.fechaMemo };
+  } catch {
+    return porDefecto;
+  }
+}
+
 export function DocumentosDefensa() {
-  const [datos, setDatos] = useState<{ archivo: string; hoja: string; columnas: string[]; filas: Registro[] } | null>(null);
+  const [deDatos, setDatos] = useState<{ archivo: string; hoja: string; columnas: string[]; filas: Registro[] } | null>(null);
+  // Cronograma (hoja "4TA DEFENSA GRADO"): se vuelve a armar cuando cambian los datos del memorándum.
+  const [cronograma, setCronograma] = useState<{ archivo: string; hojas: Hoja[] } | null>(null);
+  const [config, setConfig] = useState<ConfigDefensa>(configInicial);
+  const [generos, setGeneros] = useState<Record<number, string>>({});
+  const armado = useMemo(() => {
+    if (!cronograma) return null;
+    try {
+      const r = cronogramaDeExcel(cronograma.hojas, config);
+      return { archivo: cronograma.archivo, ...r, filas: r.filas.map((f, i): Registro => ({ ...f, GENERO: generos[i] ?? f.GENERO })) };
+    } catch {
+      return null;
+    }
+  }, [cronograma, config, generos]);
+  const datos = cronograma ? armado : deDatos;
+  const cambiarConfig = (k: keyof ConfigDefensa, v: string) => {
+    const n = { ...config, [k]: k.startsWith('nro') ? Math.max(1, Number(v) || 1) : v };
+    setConfig(n);
+    try {
+      localStorage.setItem('defensa-config', JSON.stringify(n));
+    } catch {
+      /* sin almacenamiento */
+    }
+  };
   const [elegidas, setElegidas] = useState<Set<number>>(new Set());
   const [docs, setDocs] = useState<Set<string>>(new Set(PLANTILLAS.map(p => p.clave)));
   const [propias, setPropias] = useState<Record<string, { nombre: string; datos: ArrayBuffer }>>({});
@@ -91,13 +137,26 @@ export function DocumentosDefensa() {
   const subirExcel = async (archivo: File) => {
     setEstado({ trabajando: 'Leyendo el Excel…' });
     try {
-      const r = registrosDeExcel(await leerExcel(await archivo.arrayBuffer()));
+      const hojas = await leerExcel(await archivo.arrayBuffer());
+      setDatos(null);
+      setCronograma(null);
+      setGeneros({});
+      let r: { hoja: string; filas: Registro[] };
+      try {
+        const deHojaDatos = registrosDeExcel(hojas); // hoja DATOS (si la tiene)
+        setDatos({ archivo: archivo.name, ...deHojaDatos });
+        r = deHojaDatos;
+      } catch (e) {
+        if (!tieneCronograma(hojas)) throw e;
+        r = cronogramaDeExcel(hojas, config); // hoja del cronograma, datos desde la fila 4
+        setCronograma({ archivo: archivo.name, hojas });
+      }
       if (!r.filas.length) throw Error(`La hoja ${r.hoja} no tiene postulantes.`);
-      setDatos({ archivo: archivo.name, ...r });
       setElegidas(new Set(r.filas.map((_, i) => i)));
       setEstado({ ok: `Hoja "${r.hoja}": ${r.filas.length} postulante(s).` });
     } catch (e) {
       setDatos(null);
+      setCronograma(null);
       setEstado({ error: (e as Error).message });
     }
   };
@@ -105,8 +164,29 @@ export function DocumentosDefensa() {
   const faltan = (clave: string) => (datos ? (campos[clave] ?? []).filter(c => !datos.columnas.includes(c)) : []);
   const filas = datos ? datos.filas.filter((_, i) => elegidas.has(i)) : [];
 
+  // El acta usa el género (Licenciado / Licenciada): sin ese dato no se genera.
+  const sinGenero = filas.filter(r => !/^[FM]/.test(texto(r.GENERO).toUpperCase())).length;
+  const faltaGenero = (clave: string) => clave === 'acta' && sinGenero > 0;
+
+  const generarUnido = async (p: Plantilla) => {
+    if (!filas.length) return;
+    setEstado({ trabajando: 'Generando los documentos…' });
+    try {
+      const plantilla = propias[p.clave]?.datos ?? (await (await fetch(p.url)).arrayBuffer());
+      descargar(
+        await generarDocxUnido(plantilla, filas),
+        `TODOS_${p.clave.toUpperCase()}_${new Date().toISOString().slice(0, 10)}.docx`,
+        TIPO_DOCX
+      );
+      setEstado({ ok: `Listo: un Word con ${filas.length} documento(s) de "${p.titulo}".` });
+    } catch (e) {
+      setEstado({ error: (e as Error).message });
+    }
+  };
+
   const generarWord = async () => {
     if (!datos || !filas.length || !docs.size) return;
+    if (docs.has('acta') && sinGenero) return setEstado({ error: `Falta marcar F o M a ${sinGenero} postulante(s) para las actas.` });
     setEstado({ trabajando: 'Generando los documentos…' });
     try {
       const archivos: { nombre: string; datos: Uint8Array }[] = [];
@@ -153,14 +233,13 @@ export function DocumentosDefensa() {
         Consultor(a) de Kardex
       </span>
       <h1>Actas y memorándums de defensa</h1>
-      <p className="lead">Sube el Excel de la defensa y descarga el acta y los memorándums en Word, o la planilla de control en Excel.</p>
+      <p className="lead">Sube el cronograma de la defensa y descarga las actas y memorándums en Word (un .zip por postulante, o un solo Word por tipo), o la planilla de control en Excel.</p>
 
       <div className="panel">
         <h2>1. Excel de la defensa</h2>
         <p className="muted">
-          Usa la hoja <b>DATOS</b> de tu Excel (la misma que usaba la combinación de correspondencia de Word): una fila por
-          postulante y estas columnas en la primera fila. Guarda el archivo en Excel antes de subirlo para que las fórmulas
-          tengan su valor.
+          Sube el <b>cronograma de defensa</b> (hoja "4TA DEFENSA GRADO": encabezados en la fila 3 y postulantes desde la
+          fila 4). También sirve un Excel con hoja <b>DATOS</b> como el de la combinación de correspondencia.
         </p>
         <div className="actions">
           <label className="button primary" htmlFor="excel-defensa">
@@ -193,6 +272,34 @@ export function DocumentosDefensa() {
         )}
       </div>
 
+      {cronograma && (
+        <div className="panel" style={{ marginTop: 20 }}>
+          <h2>Datos para los memorándums</h2>
+          <p className="muted">El cronograma no trae estos datos. Se recuerdan para la próxima vez.</p>
+          <div className="nueva-persona-campos">
+            {(
+              [
+                ['fechaMemo', 'Fecha del memorándum', 'text'],
+                ['fechaResolucion', 'Fecha de la resolución H.C.C.', 'text'],
+                ['gestion', 'Gestión de la resolución', 'text'],
+                ['nroInicial', 'N° inicial (presidente, secretario, vocal)', 'number'],
+                ['nroInicialTutor', 'N° inicial del tutor', 'number'],
+                ['prefijoPresidente', 'Prefijo presidente', 'text'],
+                ['prefijoSecretario', 'Prefijo secretario', 'text'],
+                ['prefijoVocal', 'Prefijo vocal', 'text'],
+                ['prefijoTutor', 'Prefijo tutor', 'text']
+              ] as const
+            ).map(([k, etiqueta, tipo]) => (
+              <div key={k}>
+                <label htmlFor={`cfg-${k}`}>{etiqueta}</label>
+                <input id={`cfg-${k}`} type={tipo} min={tipo === 'number' ? 1 : undefined} value={config[k]} placeholder={k === 'fechaResolucion' ? '24/11/2026' : undefined} onChange={e => cambiarConfig(k, e.target.value)} />
+              </div>
+            ))}
+          </div>
+          {!config.fechaResolucion.trim() && <p className="aviso-error">Falta la fecha de la resolución H.C.C.: los memorándums saldrían con ese espacio vacío.</p>}
+        </div>
+      )}
+
       {datos && (
         <>
           <div className="panel" style={{ marginTop: 20 }}>
@@ -201,7 +308,8 @@ export function DocumentosDefensa() {
               {PLANTILLAS.map(p => {
                 const f = faltan(p.clave);
                 return (
-                  <label key={p.clave} htmlFor={`doc-${p.clave}`}>
+                  <div key={p.clave} className="doc-fila">
+                  <label htmlFor={`doc-${p.clave}`}>
                     <input id={`doc-${p.clave}`} type="checkbox" checked={docs.has(p.clave)} onChange={() => setDocs(alternar(docs, p.clave))} />
                     <span>
                       {p.titulo}
@@ -209,6 +317,10 @@ export function DocumentosDefensa() {
                       {f.length > 0 && <small className="error-texto"> · al Excel le faltan: {f.join(', ')}</small>}
                     </span>
                   </label>
+                    <button type="button" className="button" disabled={!filas.length || !!estado.trabajando || faltaGenero(p.clave)} onClick={() => generarUnido(p)}>
+                      📄 Un Word con todos
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -257,6 +369,7 @@ export function DocumentosDefensa() {
                     <th>Postulante</th>
                     <th>Defensa</th>
                     <th>Modalidad</th>
+                    <th>Género</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -277,6 +390,17 @@ export function DocumentosDefensa() {
                         <small className="muted">{texto(r.HORA)}</small>
                       </td>
                       <td>{texto(r.MODALIDAD)}</td>
+                      <td>
+                        {cronograma ? (
+                          <select aria-label={`Género de ${texto(r.POSTULANTE)}`} value={texto(r.GENERO).charAt(0)} onChange={e => setGeneros(g => ({ ...g, [i]: e.target.value }))}>
+                            <option value="">—</option>
+                            <option value="F">F</option>
+                            <option value="M">M</option>
+                          </select>
+                        ) : (
+                          texto(r.GENERO)
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -286,6 +410,7 @@ export function DocumentosDefensa() {
         </>
       )}
 
+      {datos && sinGenero > 0 && <p className="aviso-error">Marca F o M a {sinGenero} postulante(s) para poder generar las actas.</p>}
       {estado.error && <p className="aviso-error">{estado.error}</p>}
       {estado.ok && <p className="aviso-ok">✓ {estado.ok}</p>}
       {datos && (

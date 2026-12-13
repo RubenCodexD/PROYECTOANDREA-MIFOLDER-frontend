@@ -21,7 +21,7 @@ const PREGUNTAS: [string, ReactNode][] = [
     '¿Cuántos certificados de calificaciones compro?',
     <>
       En tus documentos, abre el requisito <strong>Certificados de calificaciones</strong> y sube tu récord: Mi Folder te
-      dice la cantidad exacta.
+      dice la cantidad exacta. Si tu récord tiene dos planes de estudios, también cuenta la homologación.
     </>
   ],
   [

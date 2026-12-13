@@ -157,6 +157,10 @@ export interface Personal {
 /** Personal de Kardex que sale en el pie (cambia solo cuando cambia el personal). */
 export interface Creditos {
   kardex: { cargo: string; nombre: string }[];
+  /** Versión del logo propio de Kardex (null = el logo que trae la página). */
+  logo: number | null;
+  /** Gestión (año) que sale en el pie. */
+  gestion: number;
 }
 
 export type TipoFolder = 'azul' | 'naranja' | 'crema_ts' | 'crema_lic';
@@ -173,6 +177,10 @@ export interface Recepcion {
   tipoNombre: string;
   recibido: string;
   completoDesde: string | null;
+  requisito: RequisitoAcademico | null;
+  requisitoTexto: string | null;
+  despachado: string | null;
+  despachadoPor: string | null;
   completo: boolean;
   faltan: number;
   total: number;
@@ -191,4 +199,22 @@ export interface ListaRecepciones {
   paginas: number;
   encontrados: number;
   filas: Recepcion[];
+}
+
+export type RequisitoAcademico = 'ts_monografia' | 'ts_directo' | 'licenciatura';
+
+export interface EstadoInscritos {
+  total: number;
+  archivo: string | null;
+  cargado: string | null;
+  cargadoPor: string | null;
+  omitidas?: number;
+}
+
+export interface Inscrito {
+  ci: string;
+  ru: string;
+  nombre: string;
+  materias: string;
+  gestion: string;
 }

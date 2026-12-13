@@ -17,6 +17,7 @@ import { Calculadora } from './pantallas/Calculadora';
 import { Cartas } from './pantallas/Cartas';
 import { Cuenta, Ingresar, Registro } from './pantallas/Cuentas';
 import { Editor } from './pantallas/Editor';
+import { Enlaces } from './pantallas/Enlaces';
 import { Faltan } from './pantallas/Faltan';
 import { Folder } from './pantallas/Folder';
 import { MisFolders } from './pantallas/MisFolders';
@@ -124,6 +125,7 @@ export function App() {
           <Route path="/folder/:nivel" element={<Folder />} />
           <Route path="/faltan" element={<Faltan />} />
           <Route path="/calculadora" element={<Calculadora />} />
+          <Route path="/enlaces" element={<Enlaces />} />
           <Route path="/cartas" element={<Cartas />} />
           <Route path="/cartas/:tipo" element={<Cartas />} />
           <Route path="/guia" element={<Ayuda />} />
