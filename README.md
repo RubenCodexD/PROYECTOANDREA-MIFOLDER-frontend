@@ -36,6 +36,78 @@ Abre **http://localhost:5173**. La página se recarga sola cada vez que guardas 
 
 Si el backend está en otra dirección, copia `.env.example` como `.env` y cambia `BACKEND_URL`.
 
+**En otra computadora** (bajado desde GitHub) primero arranca el backend: necesita su archivo `.env`,
+que no se sube (ver "En otra computadora" en el README del backend). Sin backend, la página abre
+pero no carga los datos ni deja ingresar.
+
+### Si dice que `node` "no se reconoce como nombre de un cmdlet…"
+
+Primero mira si Node.js está instalado (PowerShell):
+
+```powershell
+Test-Path "C:\Program Files\nodejs\node.exe"
+```
+
+- Si responde **`False`**, instala Node.js 22 o más nuevo desde https://nodejs.org y vuelve a abrir VS Code.
+- Si responde **`True`**, está instalado pero esa terminal todavía no lo encuentra. Vuelve a cargar las
+  rutas de Windows y prueba otra vez:
+
+```powershell
+$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
+```
+
+```powershell
+node --version
+```
+
+Ese cambio dura solo en esa terminal. Cerrando **todo VS Code** y abriéndolo de nuevo suele quedar
+arreglado para siempre.
+
+### Si `npm` dice "la ejecución de scripts está deshabilitada en este sistema"
+
+PowerShell está bloqueando el archivo `npm.ps1`. Lo más simple es usar **`npm.cmd`** en lugar de `npm`;
+no hay que cambiar nada en Windows:
+
+```powershell
+npm.cmd install
+```
+
+```powershell
+npm.cmd run dev
+```
+
+Si prefieres seguir escribiendo `npm`, permite los scripts solo para tu usuario (es un cambio de
+seguridad de Windows: los scripts hechos en la computadora se ejecutan, y los bajados de internet
+necesitan firma):
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force
+```
+
+### Si sale `"vite" no se reconoce como un comando interno o externo`
+
+Faltan las librerías del proyecto: la carpeta `node_modules` **no se sube** a GitHub. Instálalas una vez,
+dentro de la carpeta del frontend (donde está `package.json`), y espera a que termine sin errores:
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+Si sigue igual, borra `node_modules` (pasa, por ejemplo, al copiarla de otra computadora o si la
+instalación se cortó) y vuelve a instalar:
+
+```powershell
+Remove-Item -Recurse -Force node_modules
+```
+
+```powershell
+npm install --include=dev
+```
+
 ## Comandos
 
 | Comando | Para qué |
@@ -113,6 +185,12 @@ La regla está en `src/nucleo/folder.ts` (`calcularCertificados`):
 - **Dos planes (con homologación):** líneas negras × 3, más las materias del plan anterior de 8 en 8
   (cada grupo, completo o no, son 3 certificados), más 5 extras. No se redondea.
   Ejemplo: 21 líneas y 19 materias del plan 3 → 63 + 9 + 5 = **77**.
+
+## Fondo de conexiones
+
+El encabezado, el pie y todas las pantallas menos Inicio tienen de fondo una red de puntos en movimiento
+(`src/componentes/FondoConexiones.tsx`). Usa el color de la pantalla, pone menos puntos en el celular y se
+queda quieta si el sistema pide "reducir movimiento". Para quitarla, borra sus líneas en `src/App.tsx` y `src/componentes/Encabezado.tsx`.
 
 ## Logo de Kardex y gestión
 

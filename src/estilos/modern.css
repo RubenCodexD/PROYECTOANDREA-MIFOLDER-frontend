@@ -1940,11 +1940,9 @@ footer {
   transition:
     background 0.4s,
     color 0.4s;
-  /* Tema claro: verde azulado (Mi Folder) para la autora y azul para el equipo. */
-  --neon-autora: #14b8a6;
-  --neon-autora-texto: #0f766e;
-  --neon-equipo: #60a5fa;
-  --neon-equipo-texto: #1d4ed8;
+  /* Tema claro: azul eléctrico para la autora. */
+  --neon-autora: #0066ff; /* azul eléctrico */
+  --neon-autora-texto: #0047ff;
 }
 footer strong {
   color: var(--ink);
@@ -1953,11 +1951,9 @@ footer strong {
   background: #070f13;
   color: #a9bcc4;
   border-top-color: transparent;
-  /* Tema oscuro: ámbar dorado para la autora y violeta para el equipo. */
-  --neon-autora: #fbbf24;
-  --neon-autora-texto: #fde68a;
-  --neon-equipo: #a78bfa;
-  --neon-equipo-texto: #ede9fe;
+  /* Tema oscuro: naranja para la autora. */
+  --neon-autora: #ff7a00; /* naranja */
+  --neon-autora-texto: #ffa23d;
 }
 [data-theme='dark'] footer strong {
   color: #fff;
@@ -1975,7 +1971,7 @@ footer .creditos {
 [data-theme='dark'] footer .creditos-kardex {
   border-top-color: rgba(255, 255, 255, 0.08);
 }
-/* Personal de Kardex: arriba de los desarrolladores, uno debajo del otro. */
+/* Personal de Kardex: arriba de los desarrolladores, uno detrás de otro (bajan si no entran). */
 footer .creditos-kardex {
   flex-basis: 100%;
   margin: 6px 0 0;
@@ -1986,11 +1982,23 @@ footer .creditos-kardex {
   font-size: 14px;
   line-height: 1.6;
 }
+footer .creditos-kardex {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 30px;
+  row-gap: 2px;
+}
+/* Nombres con un neón suave, más tenue que el de los desarrolladores. */
 footer .creditos-nombre {
   color: var(--ink);
+  font-weight: 600;
+  text-shadow: 0 0 9px color-mix(in srgb, #0f766e 45%, transparent);
 }
 [data-theme='dark'] footer .creditos-nombre {
-  color: #fff;
+  color: #e6fffb;
+  text-shadow:
+    0 0 6px rgba(94, 234, 212, 0.55),
+    0 0 14px rgba(45, 212, 191, 0.3);
 }
 /* Con el personal de Kardex arriba, los desarrolladores ya no llevan su propia línea separadora. */
 footer .creditos-kardex + .creditos {
@@ -1998,8 +2006,7 @@ footer .creditos-kardex + .creditos {
   padding-top: 0;
   border-top: 0;
 }
-footer .creditos-autora,
-footer .creditos-equipo {
+footer .creditos-autora {
   font-weight: 400;
   transition:
     color 0.5s,
@@ -2012,21 +2019,12 @@ footer .creditos-autora {
     0 0 14px color-mix(in srgb, var(--neon-autora) 35%, transparent);
   animation: neonAutora 3.2s ease-in-out infinite;
 }
-footer .creditos-equipo {
-  color: var(--neon-equipo-texto);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--neon-equipo) 35%, transparent);
-}
 /* Sobre fondo oscuro el neón puede ser más intenso. */
 [data-theme='dark'] footer .creditos-autora {
   text-shadow:
     0 0 4px var(--neon-autora),
     0 0 10px color-mix(in srgb, var(--neon-autora) 80%, transparent),
     0 0 20px color-mix(in srgb, var(--neon-autora) 45%, transparent);
-}
-[data-theme='dark'] footer .creditos-equipo {
-  text-shadow:
-    0 0 3px var(--neon-equipo),
-    0 0 8px color-mix(in srgb, var(--neon-equipo) 55%, transparent);
 }
 /* El brillo de la autora late: baja y vuelve a subir. */
 @keyframes neonAutora {
@@ -2042,8 +2040,7 @@ footer .creditos-equipo {
   }
 }
 @media print {
-  footer .creditos-autora,
-  footer .creditos-equipo {
+  footer .creditos-autora {
     color: inherit;
     text-shadow: none;
   }

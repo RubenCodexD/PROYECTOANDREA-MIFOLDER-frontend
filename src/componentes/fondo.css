@@ -1,0 +1,29 @@
+/* Fondo de conexiones: detrás de todo el contenido, sin estorbar clics ni impresión. */
+/* El fondo de la página está en <body>: así el lienzo se pinta encima de él y debajo del texto. */
+body {
+  isolation: isolate;
+}
+.fondo-conexiones {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh; /* en el celular cubre también cuando se esconde la barra del navegador */
+  z-index: -1;
+  pointer-events: none;
+}
+/* Encabezado y pie: el lienzo va dentro de ellos, sobre su color y debajo del texto. */
+footer {
+  position: relative;
+  isolation: isolate;
+}
+.fondo-conexiones.franja {
+  position: absolute;
+  height: 100%;
+}
+@media print {
+  .fondo-conexiones {
+    display: none;
+  }
+}

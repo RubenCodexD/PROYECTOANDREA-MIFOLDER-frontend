@@ -1,7 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 
-import { calcularCertificados } from '../nucleo/folder';
-
 const sinMovimiento = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Número que "corre" desde 0 hasta su valor. */
@@ -49,27 +47,12 @@ export function Anillo({ porcentaje, tamano = '', etiqueta = '' }: { porcentaje:
 }
 
 /** Cantidad de certificados a comprar y dónde. (La regla de cálculo vive en nucleo/folder.ts.) */
-export function ResultadoCompra({
-  cantidad,
-  lineas,
-  homologadas
-}: {
-  cantidad: number;
-  lineas?: number;
-  homologadas?: number;
-}) {
-  const v = lineas && homologadas ? calcularCertificados(lineas, homologadas) : null;
+export function ResultadoCompra({ cantidad }: { cantidad: number }) {
   return (
     <>
       <strong className="purchase-big">
         <Contador valor={cantidad} /> certificados de calificaciones
       </strong>
-      {v && (
-        <p className="muted">
-          Récord con dos planes: {v.porLineas} por las {v.lines} líneas + {v.porHomologacion} por homologación (
-          {v.homologadas} materias del plan anterior, de 8 en 8) + {v.extras} extras = {v.quantity}.
-        </p>
-      )}
       <p className="calc-where">
         📍 Cómpralos en la <strong>ventanilla de venta de valores</strong> (donde se compran timbres).
       </p>

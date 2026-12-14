@@ -3,6 +3,7 @@ import '@fontsource/source-sans-3/400.css'; // letra de los créditos (parecida 
 import { Link, NavLink, useLocation } from 'react-router';
 
 import { useCreditos, useUsuario } from '../api/consultas';
+import { FondoConexiones } from './FondoConexiones';
 
 function BotonTema() {
   const [oscuro, setOscuro] = useState(() => document.documentElement.dataset.theme === 'dark');
@@ -73,6 +74,7 @@ export function Encabezado() {
 
   return (
     <header ref={encabezado} className={conSombra ? 'scrolled' : ''}>
+      <FondoConexiones franja />
       <Link className="brand" to="/">
         <span className="logo" aria-hidden="true"></span>
         Mi Folder
@@ -117,7 +119,8 @@ export function Encabezado() {
   );
 }
 
-/** Desarrolladores de Mi Folder. Todos los nombres brillan; el de la autora, con otro color y más fuerte. */
+/** Desarrolladores de Mi Folder. El de la autora brilla fuerte con su propio color;
+    los demás, igual que el personal de Kardex. */
 const AUTORA = 'Andrea Dayana Tancara Quispe';
 const EQUIPO = ['Ruben Mamani Estaca', 'Maria Yuliana Flores Callari', 'Gisel Ariana Yanique Suxo'];
 
@@ -130,6 +133,7 @@ export function Pie() {
   const kardex = creditos?.kardex ?? [];
   return (
     <footer ref={pie}>
+      <FondoConexiones franja />
       <strong>Mi Folder{creditos?.gestion ? ` · Gestión ${creditos.gestion}` : ''}</strong>
       <span>Orientación académica · Ingeniería de Sistemas</span>
       <small>
@@ -151,7 +155,7 @@ export function Pie() {
         {EQUIPO.map(n => (
           <span key={n}>
             <span className="creditos-coma">, </span>
-            <span className="creditos-equipo">{n}</span>
+            <span className="creditos-nombre">{n}</span>
           </span>
         ))}
       </p>

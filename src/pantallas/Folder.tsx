@@ -131,7 +131,7 @@ function ContenidoFolder({ estado, nivel }: { estado: Estado; nivel: Nivel }) {
           <div className="purchase-head">
             <span className="eyebrow">Tus certificados de calificaciones</span>
           </div>
-          <ResultadoCompra cantidad={compra.quantity} lineas={compra.lines} homologadas={compra.homologadas} />
+          <ResultadoCompra cantidad={compra.quantity} />
         </section>
       )}
       <AvisoColacion />

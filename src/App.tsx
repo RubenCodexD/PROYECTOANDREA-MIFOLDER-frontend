@@ -5,6 +5,7 @@ import { useUsuario } from './api/consultas';
 import type { Permiso } from './api/tipos';
 import { Cargando, NoEncontrado, PantallaError } from './componentes/Comunes';
 import { activarApariciones, activarOndas, animarEntrada } from './componentes/efectos';
+import { FondoConexiones } from './componentes/FondoConexiones';
 import { Encabezado, Pie } from './componentes/Encabezado';
 import { GuiaInicio } from './componentes/GuiaInicio';
 import { Presentacion } from './componentes/Presentacion';
@@ -116,6 +117,8 @@ export function App() {
   return (
     <>
       <Sincronizar />
+      {/* Inicio tiene sus fotos; las demás pantallas, el fondo de conexiones. */}
+      {pathname !== '/' && <FondoConexiones />}
       <Encabezado />
       {/* En Inicio la presentación ocupa todo el ancho de la ventana. */}
       <main id="app" ref={app} style={estilo} className={pathname === '/' ? 'principal-completo' : undefined}>

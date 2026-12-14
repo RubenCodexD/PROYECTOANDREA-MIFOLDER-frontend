@@ -62,12 +62,8 @@ html.inicio-fijo footer .creditos {
     font-size: 12.5px;
     line-height: 1.4;
   }
-  /* Poca altura: el personal de Kardex va en una sola línea, separado por puntos. */
-  html.inicio-fijo footer .creditos-kardex li {
-    display: inline;
-  }
-  html.inicio-fijo footer .creditos-kardex li + li::before {
-    content: ' · ';
+  html.inicio-fijo footer .creditos-kardex {
+    column-gap: 14px;
   }
 }
 
