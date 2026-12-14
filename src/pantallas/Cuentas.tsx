@@ -136,6 +136,7 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
     mutationFn: (d: Record<string, string>) => api<DatosCuenta>('PATCH', 'cuenta', d),
     onSuccess: r => {
       cliente.setQueryData(claves.cuenta, r);
+      cliente.invalidateQueries({ queryKey: claves.creditos }); // si el personal cambia su nombre
       cliente.setQueryData<Sesion>(claves.sesion, a => a && { ...a, usuario: r.usuario });
       setHecho('Datos guardados.');
     }

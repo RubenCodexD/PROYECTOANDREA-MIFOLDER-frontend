@@ -148,6 +148,7 @@ function NuevaPersona({ datos, alCrear }: { datos: Personal; alCrear: (c: ClaveM
     onSuccess: r => {
       alCrear({ nombre: r.persona.nombre, email: r.persona.email, clave: r.clave, nueva: true });
       cliente.invalidateQueries({ queryKey: claves.personal });
+      cliente.invalidateQueries({ queryKey: claves.creditos }); // nombres del pie
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
@@ -230,6 +231,7 @@ function TarjetaPersona({
     onSuccess: r => {
       actualizar(r.persona);
       cliente.invalidateQueries({ queryKey: claves.personal });
+      cliente.invalidateQueries({ queryKey: claves.creditos }); // nombres del pie
     }
   });
   const clave = useMutation({
