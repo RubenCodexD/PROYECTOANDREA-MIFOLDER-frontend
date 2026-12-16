@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-import { useCreditos } from '../api/consultas';
+import { useCreditos, useUsuario } from '../api/consultas';
 import plantilla1 from '../assets/plantillas/informe-tus-1-plan.docx?url';
 import plantilla2 from '../assets/plantillas/informe-tus-2-planes.docx?url';
 import {
@@ -20,6 +20,7 @@ import {
   type DatosInforme
 } from '../nucleo/documentos';
 import { EXPEDIDOS } from '../nucleo/record';
+import { BuscarInscrito, CargarInscritos, useInscritos } from './Inscritos';
 import { LeerRecord } from './Recepcion';
 
 const guardado = (k: string, porDefecto = '') => {
@@ -45,6 +46,8 @@ const VACIO = { nombre: '', ci: '', exp: 'LP.', ru: '', resInd: '', resConval: '
 
 export function InformesTus() {
   const tecnicoActual = useCreditos().data?.kardex[0]?.nombre ?? '';
+  const { esTecnico } = useUsuario();
+  const inscritos = useInscritos().data;
   const [plan, setPlan] = useState<1 | 2>(1);
   const [f, setF] = useState({
     ...VACIO,
@@ -153,12 +156,23 @@ export function InformesTus() {
         Becarios de Kardex
       </span>
       <h1>Informes técnicos · Titulación Intermedia (TUS)</h1>
-      <p className="lead">Sube el récord del estudiante, revisa los datos y descarga el informe en Word.</p>
+      <p className="lead">Busca al estudiante, sube su récord, revisa los datos y descarga el informe en Word.</p>
+      {esTecnico && <CargarInscritos />}
 
       <div className="informe-grid">
         <section>
           <div className="panel">
-            <h2>1. Récord del estudiante</h2>
+            <h2>1. Estudiante y récord</h2>
+            {inscritos && !inscritos.total && (
+              <p className="aviso-error">El técnico todavía no cargó el Excel de inscritos: llena los datos a mano.</p>
+            )}
+            <BuscarInscrito
+              alEncontrar={i => {
+                // Otro estudiante: no se arrastran los correlativos ni el récord del anterior.
+                if (i.ci !== f.ci) setGestiones([]);
+                setF(a => ({ ...a, ...(i.ci !== a.ci ? { corr: '', convCorr: '', corrIni: '', corrCant: '' } : {}), nombre: i.nombre, ci: i.ci, ru: i.ru }));
+              }}
+            />
             <LeerRecord
               alLeer={d => {
                 setF(a => ({ ...a, nombre: d.nombre, ci: d.ci, exp: d.expedido ? d.expedido + '.' : a.exp, ru: d.ru, corrCant: String(d.gestiones.length) }));

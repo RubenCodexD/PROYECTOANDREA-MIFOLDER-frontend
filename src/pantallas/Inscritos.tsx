@@ -1,12 +1,13 @@
-/* Lista de estudiantes inscritos: la carga el Técnico Académico y el auxiliar busca por C.I. */
+/* Lista de estudiantes inscritos: la carga el Técnico Académico; recepción e informes TUS buscan en ella. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { api } from '../api/cliente';
 import type { EstadoInscritos, Inscrito } from '../api/tipos';
 import { Errores } from '../componentes/Comunes';
 import { leerExcel } from '../nucleo/documentos';
 import { inscritosDeExcel } from '../nucleo/listas';
+import './buscador.css';
 
 const CLAVE = ['panel', 'inscritos'] as const;
 export const useInscritos = () => useQuery({ queryKey: CLAVE, queryFn: () => api<EstadoInscritos>('GET', 'inscritos') });
@@ -76,44 +77,112 @@ export function CargarInscritos() {
   );
 }
 
-export function BuscarPorCI({ alEncontrar }: { alEncontrar: (i: Inscrito) => void }) {
-  const [ci, setCi] = useState('');
-  const [mensaje, setMensaje] = useState<{ ok?: string; error?: string }>({});
-  const buscar = useMutation({
-    mutationFn: () => api<{ inscrito: Inscrito | null }>('GET', `inscritos/buscar?ci=${encodeURIComponent(ci.trim())}`),
-    onSuccess: r => {
-      if (!r.inscrito) return setMensaje({ error: 'Ese C.I. no está en la lista de inscritos. Escribe los datos a mano.' });
-      alEncontrar(r.inscrito);
-      setMensaje({
-        ok: `${r.inscrito.nombre}${r.inscrito.materias ? ` · materias inscritas ${r.inscrito.gestion}: ${r.inscrito.materias}` : ''}`
-      });
-    },
-    onError: (e: Error) => setMensaje({ error: e.message })
+/** Resalta en el texto lo que se escribió (sin distinguir mayúsculas). */
+function Resaltado({ texto, buscado }: { texto: string; buscado: string }) {
+  const escapado = buscado
+    .trim()
+    .split(/\s+/)
+    .map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
+  if (!escapado) return texto;
+  return texto.split(new RegExp(`(${escapado})`, 'i')).map((t, i) => (i % 2 ? <mark key={i}>{t}</mark> : t));
+}
+
+/** Buscador con sugerencias mientras se escribe (C.I., R.U. o nombre), como el de Google. */
+export function BuscarInscrito({ alEncontrar }: { alEncontrar: (i: Inscrito) => void }) {
+  const [texto, setTexto] = useState('');
+  const [consulta, setConsulta] = useState('');
+  const [abierto, setAbierto] = useState(false);
+  const [marcada, setMarcada] = useState(0);
+  const [elegido, setElegido] = useState<Inscrito | null>(null);
+
+  // Se consulta cuando se deja de escribir un momento.
+  useEffect(() => {
+    const espera = setTimeout(() => setConsulta(texto.trim()), 250);
+    return () => clearTimeout(espera);
+  }, [texto]);
+
+  const { data, error, isFetching } = useQuery({
+    queryKey: [...CLAVE, 'buscar', consulta],
+    queryFn: () => api<{ inscritos: Inscrito[] }>('GET', `inscritos/buscar?q=${encodeURIComponent(consulta)}`),
+    enabled: consulta.length >= 3,
+    staleTime: 60_000
   });
+  const lista = consulta.length >= 3 ? (data?.inscritos ?? []) : [];
+  const alDia = consulta === texto.trim() && !isFetching;
+
+  const elegir = (i: Inscrito) => {
+    setElegido(i);
+    setTexto(i.nombre);
+    setAbierto(false);
+    alEncontrar(i);
+  };
+
   return (
-    <div className="buscar-ci">
-      <label htmlFor="buscar-ci">Buscar en la lista por C.I.</label>
-      <div>
+    <div className="buscador-inscritos">
+      <label htmlFor="buscar-inscrito">Buscar en la lista del Excel (C.I., R.U. o nombre)</label>
+      <div className="buscador-caja">
+        <span aria-hidden="true">🔎</span>
         <input
-          id="buscar-ci"
-          inputMode="numeric"
-          value={ci}
-          placeholder="C.I. del estudiante"
+          id="buscar-inscrito"
+          role="combobox"
+          aria-expanded={abierto && lista.length > 0}
+          aria-controls="sugerencias-inscritos"
+          aria-activedescendant={abierto && lista[marcada] ? `sugerencia-${marcada}` : undefined}
+          aria-autocomplete="list"
           autoComplete="off"
-          onChange={e => setCi(e.target.value)}
+          value={texto}
+          placeholder="Escribe al menos 3 letras o números"
+          onChange={e => {
+            setTexto(e.target.value);
+            setElegido(null);
+            setMarcada(0);
+            setAbierto(true);
+          }}
+          onFocus={() => setAbierto(true)}
+          onBlur={() => setAbierto(false)}
           onKeyDown={e => {
             if (e.key === 'Enter') {
+              e.preventDefault(); // no envía el formulario donde está el buscador
+              if (abierto && lista[marcada]) elegir(lista[marcada]);
+            } else if (e.key === 'Escape') setAbierto(false);
+            else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && lista.length) {
               e.preventDefault();
-              if (ci.trim()) buscar.mutate();
+              setAbierto(true);
+              setMarcada(m => (m + (e.key === 'ArrowDown' ? 1 : lista.length - 1)) % lista.length);
             }
           }}
         />
-        <button type="button" className="button" disabled={!ci.trim() || buscar.isPending} onClick={() => buscar.mutate()}>
-          🔎 Buscar
-        </button>
       </div>
-      {mensaje.ok && <p className="aviso-ok">✓ {mensaje.ok}</p>}
-      {mensaje.error && <p className="aviso-error">{mensaje.error}</p>}
+      {abierto && lista.length > 0 && (
+        <ul className="sugerencias" id="sugerencias-inscritos" role="listbox">
+          {lista.map((i, n) => (
+            <li
+              key={i.ci}
+              id={`sugerencia-${n}`}
+              role="option"
+              aria-selected={n === marcada}
+              onMouseDown={e => e.preventDefault()} // el campo no pierde el foco antes del clic
+              onMouseEnter={() => setMarcada(n)}
+              onClick={() => elegir(i)}
+            >
+              <span className="sugerencia-nombre">
+                <Resaltado texto={i.nombre} buscado={consulta} />
+              </span>
+              <small>
+                C.I. <Resaltado texto={i.ci} buscado={consulta} /> · R.U. <Resaltado texto={i.ru} buscado={consulta} />
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="aviso-error">{(error as Error).message}</p>}
+      {!elegido && !error && alDia && consulta.length >= 3 && !lista.length && (
+        <p className="aviso-error">No está en la lista de inscritos. Escribe los datos a mano.</p>
+      )}
+      {elegido && (
+        <p className="aviso-ok">✓ {elegido.nombre}</p>
+      )}
     </div>
   );
 }

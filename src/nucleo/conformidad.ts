@@ -5,11 +5,12 @@ const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 const fechaLarga = (d: Date) => `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
 const horaCorta = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-export function parrafoConformidad(r: Recepcion): string {
+export function parrafoConformidad(r: Recepcion, gestion: number): string {
   const recibido = new Date(r.recibido);
   return (
     `Yo, ${r.nombre}, con C.I. N° ${r.ci} ${r.expedido} y Registro Universitario N° ${r.ru}, ` +
-    `estudiante de la Carrera de Ingeniería de Sistemas de la Universidad Pública de El Alto, declaro que ` +
+    `estudiante de la Carrera de Ingeniería de Sistemas de la Universidad Pública de El Alto, gestión ${gestion}, ` +
+    `declaro que ` +
     `en la fecha recibo CONFORME del Kardex Académico Universitario mi folder del trámite de ` +
     `${r.tipoNombre}${r.requisitoTexto ? ` (${r.requisitoTexto})` : ''}, entregado en recepción el ` +
     `${fechaLarga(recibido)} a horas ${horaCorta(recibido)}, con la documentación que se detalla a continuación:`
@@ -19,7 +20,7 @@ export function parrafoConformidad(r: Recepcion): string {
 /** Documentos que van en la carta: los que el estudiante entregó (los "no aplica" no se listan). */
 export const documentosEntregados = (r: Recepcion) => (r.documentos ?? []).filter(d => d.estado === 'entregado').map(d => d.titulo);
 
-export async function pdfConformidad(r: Recepcion, entregadoPor: string): Promise<Blob> {
+export async function pdfConformidad(r: Recepcion, gestion: number): Promise<Blob> {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'letter' });
   const izq = 25,
@@ -46,7 +47,7 @@ export async function pdfConformidad(r: Recepcion, entregadoPor: string): Promis
   y += 4;
   linea(`El Alto, ${fechaLarga(new Date())}`);
   y += 4;
-  linea(parrafoConformidad(r));
+  linea(parrafoConformidad(r, gestion));
   y += 3;
   const entregados = documentosEntregados(r);
   if (!entregados.length) linea('(Sin documentos marcados como entregados.)');
@@ -60,13 +61,9 @@ export async function pdfConformidad(r: Recepcion, entregadoPor: string): Promis
   y += 28;
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  for (const [x, a, b] of [
-    [62, 'Firma del estudiante', `${r.nombre} · C.I. ${r.ci} ${r.expedido}`],
-    [156, 'Entregado por', entregadoPor]
-  ] as const) {
-    doc.line(x - 35, y, x + 35, y);
-    doc.text(a, x, y + 5, { align: 'center' });
-    doc.text(doc.splitTextToSize(b, 72) as string[], x, y + 10, { align: 'center' });
-  }
+  // Solo firma quien recibe el folder.
+  doc.line(108 - 40, y, 108 + 40, y);
+  doc.text('Firma del estudiante', 108, y + 5, { align: 'center' });
+  doc.text(doc.splitTextToSize(`${r.nombre} · C.I. ${r.ci} ${r.expedido}`, 120) as string[], 108, y + 10, { align: 'center' });
   return doc.output('blob');
 }

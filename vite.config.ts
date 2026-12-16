@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config';
 // La misma política de seguridad (CSP) que pone nginx en producción. "npm run preview" la usa
 // para probar la página construida con las mismas reglas. (En "npm run dev" no se aplica:
 // Vite necesita JavaScript dentro del HTML para recargar la página sola.)
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 export default defineConfig(({ mode }) => {
   const backend = loadEnv(mode, process.cwd(), '').BACKEND_URL || 'http://127.0.0.1:8000';
@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
     },
     preview: {
       port: 4173,
-      headers: { 'Content-Security-Policy': CSP },
+      headers: { 'Content-Security-Policy': CSP, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups' },
       proxy: { '/api': { target: backend, changeOrigin: backend.startsWith('https') } }
     },
     build: {

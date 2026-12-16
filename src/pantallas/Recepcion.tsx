@@ -7,12 +7,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { api } from '../api/cliente';
-import { claves, useCatalogo, useRecepcion, useRecepciones, useUsuario } from '../api/consultas';
-import type { EstadoDocumento, ListaRecepciones, Recepcion as DatosRecepcion, RequisitoAcademico, TipoFolder } from '../api/tipos';
+import { claves, useCatalogo, useCreditos, useRecepcion, useRecepciones, useUsuario } from '../api/consultas';
+import type { EstadoDocumento, Etapa, ListaRecepciones, Recepcion as DatosRecepcion, RequisitoAcademico, TipoFolder } from '../api/tipos';
 import { Ejemplo } from '../componentes/Ejemplo';
+import { enlaceWhatsApp, ETAPAS, mensajeAviso, type MotivoAviso } from '../nucleo/avisos';
 import { crearExcel, descargar, TIPO_XLSX } from '../nucleo/documentos';
 import { pdfConformidad } from '../nucleo/conformidad';
-import { BuscarPorCI, CargarInscritos, useInscritos } from './Inscritos';
+import { BuscarInscrito, CargarInscritos, useInscritos } from './Inscritos';
 import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { EXPEDIDOS, leerDatosRecord } from '../nucleo/record';
 
@@ -93,11 +94,11 @@ async function exportarExcel(filtro: URLSearchParams) {
   const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('es-BO') : '');
   const hora = (iso: string | null) =>
     iso ? new Date(iso).toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' }) : '';
-  const cabecera = ['N°', 'C.I.', 'EXPEDIDO', 'R.U.', 'NOMBRE', 'FECHA DE RECEPCIÓN', 'HORA', 'RECIBIDO POR', 'TRÁMITE QUE DEJA', 'REQUISITO ACADÉMICO', 'ESTADO', 'FECHA DE DESPACHO', 'DESPACHADO POR'];
+  const cabecera = ['N°', 'C.I.', 'EXPEDIDO', 'R.U.', 'NOMBRE', 'FECHA DE RECEPCIÓN', 'HORA', 'RECIBIDO POR', 'TRÁMITE QUE DEJA', 'REQUISITO ACADÉMICO', 'ESTADO', 'ETAPA DEL TRÁMITE', 'CÓDIGO R. Y A.', 'FECHA DE DESPACHO', 'DESPACHADO POR'];
   const cuerpo = filas.map((r, i) => [
     i + 1, r.ci, r.expedido, r.ru, r.nombre, fecha(r.recibido), hora(r.recibido), r.registradoPor, r.tipoNombre,
     r.requisitoTexto ?? '', r.completo ? 'Completo' : `Faltan ${r.faltan} de ${r.total}`,
-    fecha(r.despachado), r.despachadoPor ?? ''
+    r.etapaTexto, r.codigo, fecha(r.despachado), r.despachadoPor ?? ''
   ]);
   descargar(
     await crearExcel([{ nombre: 'Recepciones', filas: [cabecera, ...cuerpo] }]),
@@ -134,6 +135,7 @@ export function RecepcionLista() {
         <div className="panel"><b>{r.hoy}</b>recibidos hoy</div>
         <div className="panel"><b>{r.completos}</b>completos</div>
         <div className="panel alerta"><b>{r.pendientes}</b>con documentos pendientes</div>
+        <div className="panel"><b>{r.despachados}</b>despachados</div>
         <div className="panel"><b>{r.total}</b>recepciones en total</div>
       </div>
 
@@ -163,10 +165,17 @@ export function RecepcionLista() {
               <option key={t.clave} value={t.clave}>{t.texto}</option>
             ))}
           </select>
+          <select aria-label="Etapa del trámite" value={params.get('etapa') || ''} onChange={e => cambiar('etapa', e.target.value)}>
+            <option value="">Todas las etapas</option>
+            {ETAPAS.map(e => (
+              <option key={e.clave} value={e.clave}>{e.texto}</option>
+            ))}
+          </select>
           <select aria-label="Estado" value={params.get('estado') || ''} onChange={e => cambiar('estado', e.target.value)}>
             <option value="">Todos</option>
             <option value="pendiente">Con pendientes</option>
             <option value="completo">Completos</option>
+            <option value="despachado">Despachados</option>
           </select>
           <button>Buscar</button>
         </form>
@@ -198,15 +207,15 @@ export function RecepcionLista() {
                 <tr>
                   <th>Hora de recepción</th>
                   <th>Estudiante</th>
-                  <th>Folder</th>
-                  <th>Revisión</th>
+                  <th>Trámite</th>
+                  <th>Estado</th>
                   <th>Registró</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 {data.filas.map(f => (
-                  <tr key={f.id} className={f.completo ? undefined : 'fila-atencion'}>
+                  <tr key={f.id} className={f.completo || f.despachado ? undefined : 'fila-atencion'}>
                     <td>{horaRecepcion(f.recibido)}</td>
                     <td>
                       {f.nombre}
@@ -215,10 +224,25 @@ export function RecepcionLista() {
                     </td>
                     <td>{f.tipoNombre}</td>
                     <td>
-                      {f.completo ? (
+                      {f.despachado ? (
+                        <>
+                          <span className="etiqueta ok">📤 Despachado</span>
+                          <br />
+                          <small className="muted">{horaRecepcion(f.despachado)}</small>
+                        </>
+                      ) : f.completo ? (
                         <span className="etiqueta ok">✓ Completo</span>
                       ) : (
                         <span className="etiqueta pausa">Faltan {f.faltan} de {f.total}</span>
+                      )}
+                      {f.etapa !== 'kardex' && f.etapa !== 'entregado' && (
+                        <>
+                          <br />
+                          <small className="muted">
+                            {f.etapaTexto}
+                            {f.codigo && ` · ${f.codigo}`}
+                          </small>
+                        </>
                       )}
                     </td>
                     <td>
@@ -253,7 +277,7 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
   const [tipo, setTipo] = useState<TipoFolder>('azul');
   const [confirmando, setConfirmando] = useState(false);
   const crear = useMutation({
-    mutationFn: (requisito: RequisitoAcademico) =>
+    mutationFn: (requisito: RequisitoAcademico | undefined) =>
       api<{ recepcion: DatosRecepcion }>('POST', 'recepciones', { ...campos, tipo, requisito }),
     onSuccess: r => {
       cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
@@ -261,14 +285,17 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
     }
   });
   const poner = (c: keyof typeof vacio, v: string) => setCampos(a => ({ ...a, [c]: v }));
+  const esModalidad = tipo === 'crema_ts' || tipo === 'crema_lic';
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    setConfirmando(true); // primero la ventana emergente con el requisito académico
+    // Las modalidades se registran directo; los demás confirman primero qué venció el estudiante.
+    if (esModalidad) crear.mutate(undefined);
+    else setConfirmando(true);
   };
   return (
     <details className="panel nueva-persona" open>
       <summary>📥 Recibir un folder</summary>
-      <BuscarPorCI alEncontrar={i => setCampos(a => ({ ...a, nombre: i.nombre, ci: i.ci, ru: i.ru }))} />
+      <BuscarInscrito alEncontrar={i => setCampos(a => ({ ...a, nombre: i.nombre, ci: i.ci, ru: i.ru }))} />
       <LeerRecord alLeer={d => setCampos({ nombre: d.nombre, ci: d.ci, expedido: d.expedido || 'LP', ru: d.ru })} />
       {crear.error && (
         <div className="aviso-error">
@@ -314,7 +341,7 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
       </form>
       {confirmando && (
         <VentanaRequisito
-          grupo={tipo === 'azul' || tipo === 'crema_ts' ? 'ts' : 'lic'}
+          grupo={tipo === 'azul' ? 'ts' : 'lic'}
           nombre={campos.nombre}
           alCancelar={() => setConfirmando(false)}
           alConfirmar={r => {
@@ -351,8 +378,8 @@ function Revision({ r }: { r: DatosRecepcion }) {
   );
   const [obs, setObs] = useState(r.observaciones ?? '');
   const [ejemplo, setEjemplo] = useState<string | null>(null);
-  const { usuario } = useUsuario();
   const [hecho, setHecho] = useState('');
+  const [pidiendoGestion, setPidiendoGestion] = useState(false);
   const condicion = (codigo: string) => catalogo?.catalog[r.tipo]?.find(q => q.id === codigo)?.condition;
   const guardar = useMutation({
     mutationFn: () => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { documentos: estados, observaciones: obs }),
@@ -376,6 +403,16 @@ function Revision({ r }: { r: DatosRecepcion }) {
       navegar('/kardex/recepcion', { replace: true });
     }
   });
+  const carta = async (gestion: number, despachar: boolean) => {
+    setPidiendoGestion(false);
+    const url = URL.createObjectURL(await pdfConformidad(r, gestion));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Conformidad_${r.ci}_${r.tipo}.pdf`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    if (despachar) despacho.mutate(true);
+  };
   const docs = r.documentos ?? [];
   const faltan = docs.filter(d => estados[d.codigo] === 'falta').length;
   return (
@@ -385,6 +422,9 @@ function Revision({ r }: { r: DatosRecepcion }) {
         {r.tipoNombre}
       </span>
       <h1>{r.nombre}</h1>
+      {r.despachado && (
+        <p className="aviso-ok">📤 DESPACHADO · Trámite: {r.tipoNombre} · {horaRecepcion(r.despachado)}</p>
+      )}
       <dl className="datos-lista panel">
         <dt>C.I.</dt>
         <dd>{r.ci} {r.expedido}</dd>
@@ -477,25 +517,16 @@ function Revision({ r }: { r: DatosRecepcion }) {
         </div>
       </div>
 
+      <SeguimientoTramite r={r} />
+
       <div className="panel" style={{ marginTop: 20 }}>
         <h2>📝 Carta de conformidad y despacho</h2>
         <p className="muted">
-          Para entregar el folder: imprime la carta con los datos del estudiante y los documentos marcados como entregados,
-          que la firme y luego marca el folder como despachado. Guarda la revisión antes de imprimir.
+          Para entregar el folder: genera la carta (lleva los datos del estudiante y los documentos marcados como
+          entregados) y que el estudiante la firme. Guarda la revisión antes de generarla.
         </p>
         <div className="actions">
-          <button
-            type="button"
-            className="button primary"
-            onClick={async () => {
-              const url = URL.createObjectURL(await pdfConformidad(r, usuario?.nombre ?? ''));
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `Conformidad_${r.ci}_${r.tipo}.pdf`;
-              a.click();
-              setTimeout(() => URL.revokeObjectURL(url), 2000);
-            }}
-          >
+          <button type="button" className="button primary" onClick={() => setPidiendoGestion(true)}>
             📄 Carta de conformidad (PDF)
           </button>
           {!r.despachado ? (
@@ -510,6 +541,13 @@ function Revision({ r }: { r: DatosRecepcion }) {
             )
           )}
         </div>
+        {pidiendoGestion && (
+          <VentanaGestion
+            despachado={!!r.despachado}
+            alGenerar={carta}
+            alCancelar={() => setPidiendoGestion(false)}
+          />
+        )}
         {despacho.error && (
           <div className="aviso-error">
             <Errores error={despacho.error} />
@@ -517,6 +555,163 @@ function Revision({ r }: { r: DatosRecepcion }) {
         )}
       </div>
     </>
+  );
+}
+
+/** Después de recibir el folder: etapa, código de Registros y Admisiones, celular y avisos al estudiante. */
+function SeguimientoTramite({ r }: { r: DatosRecepcion }) {
+  const cliente = useQueryClient();
+  const [etapa, setEtapa] = useState<Etapa>(r.etapa);
+  const [codigo, setCodigo] = useState(r.codigo);
+  const [nota, setNota] = useState('');
+  const [celular, setCelular] = useState(r.telefonoPropio ?? '');
+  const [hecho, setHecho] = useState('');
+  const [errorAviso, setErrorAviso] = useState('');
+  const guardar = useMutation({
+    mutationFn: () => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { etapa, codigo, nota, telefono: celular }),
+    onSuccess: res => {
+      cliente.setQueryData(claves.recepcion(r.id), res);
+      cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
+      setNota('');
+      setHecho('Seguimiento guardado.');
+    }
+  });
+  const numero = (celular || r.telefono || '').replace(/\D/g, '').replace(/^591(?=\d{8}$)/, '');
+  const valido = /^[67]\d{7}$/.test(numero);
+  const entregado = r.etapa === 'entregado';
+  const avisar = (motivo: MotivoAviso) => {
+    setErrorAviso('');
+    // WhatsApp se abre con el mensaje listo; quien avisa solo lo envía. Después queda constancia.
+    window.open(enlaceWhatsApp(numero, mensajeAviso(motivo, r.nombre, r.codigo, window.location.origin)), '_blank', 'noopener,noreferrer');
+    api<{ recepcion: DatosRecepcion }>('POST', `recepciones/${r.id}/avisos`, { canal: 'whatsapp', motivo })
+      .then(res => cliente.setQueryData(claves.recepcion(r.id), res))
+      .catch((e: Error) => setErrorAviso('No se pudo dejar constancia del aviso: ' + e.message));
+  };
+  return (
+    <div className="panel" style={{ marginTop: 20 }}>
+      <h2>🔄 Seguimiento del trámite</h2>
+      <p className="muted">
+        Anota dónde está el folder y el código que da Registros y Admisiones. El estudiante lo ve en su cuenta y puede
+        avisársele por WhatsApp.
+      </p>
+      <div className="nueva-persona-campos">
+        <div>
+          <label htmlFor="seg-etapa">Etapa</label>
+          <select id="seg-etapa" value={etapa} disabled={entregado} onChange={e => setEtapa(e.target.value as Etapa)}>
+            {ETAPAS.filter(e => e.clave !== 'entregado' || entregado).map(e => (
+              <option key={e.clave} value={e.clave}>{e.texto}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="seg-codigo">Código de Registros y Admisiones</label>
+          <input id="seg-codigo" value={codigo} maxLength={40} onChange={e => setCodigo(e.target.value)} placeholder="RA-2026/0457" autoComplete="off" />
+        </div>
+        <div>
+          <label htmlFor="seg-nota">Nota (opcional)</label>
+          <input id="seg-nota" value={nota} maxLength={200} onChange={e => setNota(e.target.value)} placeholder="Se envió con la lista de la mañana" autoComplete="off" />
+        </div>
+        <div>
+          <label htmlFor="seg-celular">Celular del estudiante</label>
+          <input id="seg-celular" type="tel" inputMode="tel" value={celular} maxLength={20} onChange={e => setCelular(e.target.value)} placeholder={r.telefono && !r.telefonoPropio ? `${r.telefono} (de su cuenta)` : '70012345'} />
+        </div>
+      </div>
+      {guardar.error && (
+        <div className="aviso-error">
+          <Errores error={guardar.error} />
+        </div>
+      )}
+      {hecho && <p className="aviso-ok">✓ {hecho}</p>}
+      <div className="actions" style={{ marginTop: 12 }}>
+        <button className="primary" disabled={guardar.isPending} onClick={() => { setHecho(''); guardar.mutate(); }}>
+          Guardar seguimiento
+        </button>
+      </div>
+
+      <h3>Avisar al estudiante</h3>
+      <div className="actions">
+        <button type="button" className="button" disabled={!valido || !r.codigo || r.codigo !== codigo} onClick={() => avisar('codigo')}>
+          💬 WhatsApp: su código
+        </button>
+        <button type="button" className="button" disabled={!valido || r.etapa !== 'listo'} onClick={() => avisar('recoger')}>
+          💬 WhatsApp: venir a recoger
+        </button>
+      </div>
+      <small className="muted">
+        {valido
+          ? 'Se abre WhatsApp con el mensaje listo; solo falta enviarlo. Guarda antes el código o la etapa.'
+          : 'Anota el celular de 8 dígitos del estudiante (o pídele que lo agregue en su cuenta) para avisarle por WhatsApp.'}
+      </small>
+      {errorAviso && <p className="aviso-error">{errorAviso}</p>}
+      {!!r.avisos?.length && (
+        <details>
+          <summary>Avisos enviados ({r.avisos.length})</summary>
+          <ul className="historial">
+            {r.avisos.map((a, i) => (
+              <li key={i}><small>{horaRecepcion(a.creado)} · {a.canal} · {a.motivo} · {a.nombre}</small></li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {!!r.movimientos?.length && (
+        <details>
+          <summary>Historial del trámite</summary>
+          <ul className="historial">
+            {r.movimientos.map((m, i) => (
+              <li key={i}>
+                <small>{horaRecepcion(m.creado)} · {m.nombre}</small>
+                <span>{m.etapa}{m.codigo && ` · código ${m.codigo}`}{m.nota && ` · ${m.nota}`}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** Antes de generar la carta de conformidad: pregunta el año de gestión del estudiante. */
+function VentanaGestion({
+  despachado,
+  alGenerar,
+  alCancelar
+}: {
+  despachado: boolean;
+  alGenerar: (gestion: number, despachar: boolean) => void;
+  alCancelar: () => void;
+}) {
+  const ventana = useRef<HTMLDialogElement>(null);
+  const actual = useCreditos().data?.gestion ?? new Date().getFullYear();
+  const [gestion, setGestion] = useState(String(actual));
+  const anio = Number(gestion);
+  const valido = Number.isInteger(anio) && anio >= 1990 && anio <= 2100;
+  useEffect(() => {
+    ventana.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={ventana} className="ventana-requisito" onClose={alCancelar}>
+      <form
+        onSubmit={e => {
+          e.preventDefault();
+          if (valido) alGenerar(anio, !despachado);
+        }}
+      >
+        <h2>¿De qué año es su gestión?</h2>
+        <label htmlFor="carta-gestion" className="solo-texto">Año de gestión del estudiante</label>
+        <input id="carta-gestion" type="number" min={1990} max={2100} required autoFocus value={gestion} onChange={e => setGestion(e.target.value)} />
+        <div className="actions">
+          <button className="primary">{despachado ? 'Generar carta' : 'Generar carta y marcar despachado'}</button>
+          {!despachado && (
+            <button type="button" className="button" disabled={!valido} onClick={() => alGenerar(anio, false)}>
+              Solo generar la carta
+            </button>
+          )}
+          <button type="button" className="button" onClick={alCancelar}>
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 

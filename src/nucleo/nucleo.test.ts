@@ -13,7 +13,7 @@ import {
   venceEl,
   type Requisito
 } from './folder';
-import { elegibilidad, planesDe, resumir, type PaginaRecord } from './record';
+import { elegibilidad, elegibilidadSemestre, planesDe, resumir, type PaginaRecord } from './record';
 
 const req = (id: string, extra: Partial<Requisito> = {}): Requisito => ({
   id,
@@ -144,6 +144,15 @@ describe('récord académico', () => {
     expect(() => resumir([pagina([fila(1)], 2)])).toThrow('no coincide');
     expect(() => resumir([pagina([fila(1), fila(1)], 2)])).toThrow('repetidas');
     expect(elegibilidad(resumir([pagina([fila(1, 8, '')], 1)]), 'azul').missing).toBe(1);
+  });
+  it('confirma el 6º semestre con todas sus materias con folio', () => {
+    const fila = (index: number, level: number, folio = '1') => ({ index, code: 'SIS-' + index, level, folio, y: index });
+    const pagina = (rows: ReturnType<typeof fila>[]): PaginaRecord => ({ rows, bands: 2, total: rows.length, plans: [] });
+    const hasta6 = resumir([pagina([fila(1, 5), fila(2, 6)])]);
+    expect(elegibilidadSemestre(hasta6, 6).canConfirm).toBe(true);
+    expect(elegibilidadSemestre(hasta6, 8).canConfirm).toBe(false); // no llegó a 8º
+    expect(elegibilidadSemestre(resumir([pagina([fila(1, 5)])]), 6).canConfirm).toBe(false); // sin 6º
+    expect(elegibilidadSemestre(resumir([pagina([fila(1, 5, ''), fila(2, 6)])]), 6).missing).toBe(1);
   });
 });
 

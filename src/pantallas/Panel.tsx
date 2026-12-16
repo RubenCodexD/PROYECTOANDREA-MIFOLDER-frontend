@@ -136,6 +136,33 @@ export function Panel() {
         <TablaConteo titulo="¿Por qué pausan su trámite?" columna="Motivo" filas={data.motivos} unidad="Estudiantes" />
         <TablaConteo titulo="¿En qué folder está cada estudiante?" columna="Folder" filas={data.etapas} unidad="Estudiantes" />
         <TablaConteo titulo="Cartas generadas" columna="Tipo" filas={data.cartas} unidad="Cantidad" />
+        <div className="panel">
+          <h2>Folders recibidos en Kardex</h2>
+          <p className="muted">Los registra el auxiliar en recepción; no dependen de las cuentas de estudiantes.</p>
+          <table className="tabla">
+            <thead>
+              <tr>
+                <th>Trámite</th>
+                <th>Recibidos</th>
+                <th>Despachados</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.recepciones.map(x => (
+                <tr key={x.clave}>
+                  <td>{x.texto}</td>
+                  <td>{x.recibidos}</td>
+                  <td>{x.despachados}</td>
+                </tr>
+              ))}
+              <tr>
+                <td><b>Total</b></td>
+                <td><b>{data.recepciones.reduce((s, x) => s + x.recibidos, 0)}</b></td>
+                <td><b>{data.recepciones.reduce((s, x) => s + x.despachados, 0)}</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="panel" style={{ marginTop: 24 }}>

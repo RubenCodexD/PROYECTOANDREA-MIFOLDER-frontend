@@ -1,15 +1,19 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { useUsuario } from '../api/consultas';
 import { Anillo } from '../componentes/Anillo';
 import { animarEntrada } from '../componentes/efectos';
+import { VentanaSeguir } from '../componentes/VentanaSeguir';
 import { actualizar, useEstado } from '../estado/almacen';
 import { aplicables, clave, nivelCrema, NIVELES, resumen, type NivelBase } from '../nucleo/folder';
 
 /** Asistente paso a paso: dos preguntas y te muestra solo lo que necesitas ahora. */
 export function Asistente() {
   const estado = useEstado();
+  const { usuario } = useUsuario();
   const navegar = useNavigate();
+  const [seguir, setSeguir] = useState(false); // ventana "¿Quieres seguir tu trámite?" (sin cuenta)
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [nivel, setNivel] = useState<NivelBase | null>(null);
   const seccion = useRef<HTMLElement>(null);
@@ -58,10 +62,12 @@ export function Asistente() {
             <strong>Recién empiezo</strong>
             <small>Veo los requisitos del folder {nivel}</small>
           </button>
-          <button className="choice" onClick={() => navegar('/folder/' + nivel)}>
+          <button className="choice" onClick={() => (usuario ? navegar('/folder/' + nivel) : setSeguir(true))}>
             <span className="emoji">📦</span>
             <strong>Ya entregué mi folder</strong>
-            <small>Registro la entrega y la devolución</small>
+            <small>
+              {usuario ? 'Registro la entrega y la devolución' : 'Si deseas seguir tu trámite, regístrate gratis'}
+            </small>
           </button>
           <button className="choice cream" disabled={!w.returned} onClick={() => ir(3)}>
             <span className="emoji">📜</span>
@@ -110,6 +116,7 @@ export function Asistente() {
         ))}
       </div>
       {cuerpo}
+      {seguir && <VentanaSeguir alCerrar={() => setSeguir(false)} />}
     </section>
   );
 }

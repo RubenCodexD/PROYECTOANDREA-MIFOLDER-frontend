@@ -1,0 +1,138 @@
+/* Ventana "¿Quieres seguir tu trámite?", botón de Google y "Estado de tu folder en Kardex". */
+.ventana-seguir {
+  max-width: 560px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+.ventana-seguir .opcion-seguir {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 14px 16px;
+  text-align: left;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ventana-seguir .opcion-seguir:hover,
+.ventana-seguir .opcion-seguir:focus-visible {
+  border-color: var(--accent);
+}
+.ventana-seguir .opcion-seguir small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.ventana-seguir .dropzone {
+  margin: 10px 0;
+}
+.google-boton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 14px 0;
+  min-height: 44px;
+}
+.separador-o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  color: var(--muted);
+}
+.separador-o::before,
+.separador-o::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.estado-kardex {
+  margin-top: 20px;
+}
+.estado-folder {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.estado-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.estado-documentos {
+  margin: 8px 0 0;
+  padding-left: 0;
+  list-style: none;
+}
+.estado-documentos li {
+  padding: 3px 0;
+}
+.estado-documentos .doc-falta {
+  color: #fbbf24;
+}
+.estado-documentos .doc-entregado span {
+  color: var(--accent);
+}
+
+.caja-inscribete {
+  margin: 18px 0 8px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.caja-inscribete a {
+  font-weight: 700;
+}
+
+/* Etapas del trámite (línea de tiempo) */
+.etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.etapas li {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.etapas li.hecha {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.etapas li.hecha::before {
+  content: '✓ ';
+}
+.etapas li.actual {
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.codigo-seguimiento {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.aviso-recoger {
+  padding: 10px 18px;
+  text-align: center;
+  color: var(--bg);
+  background: var(--accent);
+}
+.aviso-recoger a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}

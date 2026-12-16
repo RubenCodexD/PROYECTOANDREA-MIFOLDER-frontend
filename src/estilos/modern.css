@@ -532,6 +532,7 @@ dialog[open] {
 dialog::backdrop {
   background: rgba(15, 37, 48, 0.45);
   backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }
 #notice:not(:empty) {
   border-radius: 14px;
@@ -2066,5 +2067,99 @@ nav a {
   /* Solo el círculo de la cuenta, sin el nombre, para que el menú entre en una fila. */
   .cuenta-nombre {
     display: none;
+  }
+}
+
+/* ---------- Ajustes para cualquier pantalla y navegador ---------- */
+/* iPhone: al girar el teléfono, Safari no agranda la letra por su cuenta. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (max-width: 780px) {
+  /* El menú baja a dos filas en lugar de esconder opciones hacia el costado. */
+  nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    overflow: visible;
+  }
+  nav a,
+  nav a.nav-cta {
+    position: static;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  /* iPhone: con letra menor de 16 px, Safari acerca la pantalla al tocar un campo. */
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+/* Celular muy angosto: en la cuenta queda solo el icono (el nombre se sigue leyendo en voz alta). */
+@media (max-width: 360px) {
+  .cuenta-chip .cuenta-nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- Pie compacto (poca altura en todas las pantallas) ---------- */
+footer {
+  padding-block: 10px;
+  row-gap: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+footer strong,
+footer small {
+  line-height: 1.4;
+}
+footer .creditos-kardex {
+  margin-top: 4px;
+  padding-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+footer .creditos {
+  margin-top: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- El pie siempre al fondo ---------- */
+/* En las pantallas con poco contenido, el contenido se estira y el pie no queda flotando. */
+@media screen {
+  #root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh; /* en el celular, descuenta la barra del navegador */
+  }
+  #root > main {
+    flex: 1 0 auto;
+    width: 100%;
+    min-height: 0;
+  }
+  #root > footer {
+    flex-shrink: 0;
+    width: 100%;
+  }
+}
+@media screen and (max-width: 780px) {
+  /* En el celular el pie va en una columna: cada parte mide lo que ocupa su texto. */
+  #root > footer {
+    flex-wrap: nowrap;
+  }
+  #root > footer > * {
+    flex: none;
+    max-width: 100%;
+  }
+  #root > footer > :is(.creditos, .creditos-kardex) {
+    align-self: stretch;
   }
 }

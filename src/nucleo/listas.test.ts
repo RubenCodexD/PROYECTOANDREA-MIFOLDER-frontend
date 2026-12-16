@@ -73,8 +73,9 @@ describe('carta de conformidad', () => {
     documentos: [{ codigo: 'a', titulo: 'Carta', estado: 'entregado' }, { codigo: 'b', titulo: 'Otro', estado: 'no_aplica' }]
   } as unknown as Recepcion;
   it('lleva los datos y solo lo entregado', () => {
-    expect(parrafoConformidad(r)).toContain('PEREZ QUISPE ANA, con C.I. N° 1234567 LP');
-    expect(parrafoConformidad(r)).toContain('Técnico Superior (con monografía)');
+    expect(parrafoConformidad(r, 2026)).toContain('PEREZ QUISPE ANA, con C.I. N° 1234567 LP');
+    expect(parrafoConformidad(r, 2026)).toContain('gestión 2026');
+    expect(parrafoConformidad(r, 2026)).toContain('Técnico Superior (con monografía)');
     expect(documentosEntregados(r)).toEqual(['Carta']);
   });
 });

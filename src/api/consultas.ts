@@ -8,6 +8,7 @@ import type {
   Catalogo,
   Creditos,
   Cuenta,
+  MiTramite,
   DetalleEstudiante,
   ListaRecepciones,
   Panel,
@@ -48,6 +49,20 @@ export function useUsuario() {
     cargando: isPending,
     motivos: data?.motivos ?? {}
   };
+}
+
+export function useGoogleClientId() {
+  return useSesion().data?.googleClientId ?? null;
+}
+
+/** Estado del folder en Kardex (solo estudiantes con cuenta); se vuelve a consultar cada minuto. */
+export function useMiTramite(activo: boolean) {
+  return useQuery({
+    queryKey: ['mi-tramite'],
+    queryFn: () => api<MiTramite>('GET', 'mi-tramite'),
+    enabled: activo,
+    refetchInterval: 60_000
+  });
 }
 
 export function useCatalogo() {

@@ -8,6 +8,8 @@ export interface Usuario {
   primerNombre: string;
   email: string;
   registroUniversitario: string;
+  /** Celular de 8 dígitos (vacío si no lo escribió). */
+  telefono: string;
   rol: Rol;
   /** Nombre del cargo (null para estudiantes). */
   cargo: string | null;
@@ -33,6 +35,28 @@ export type Permiso =
 export interface Sesion {
   usuario: Usuario | null;
   motivos: Record<string, string>;
+  /** ID de cliente de "Ingresar con Google" (null = no está activado). */
+  googleClientId?: string | null;
+}
+
+/** Lo que Kardex registró en recepción del folder de este estudiante (lo actualiza el personal). */
+export interface MiTramite {
+  sinRu: boolean;
+  recepciones: {
+    id: number;
+    tipoNombre: string;
+    recibido: string;
+    completo: boolean;
+    faltan: number;
+    total: number;
+    despachado: string | null;
+    etapa: Etapa;
+    etapaTexto: string;
+    codigo: string;
+    movimientos: { etapa: string; codigo: string; creado: string }[];
+    documentos: { titulo: string; estado: 'entregado' | 'no_aplica' | 'falta' }[];
+    observaciones: string;
+  }[];
 }
 
 export interface Colacion {
@@ -107,6 +131,8 @@ export interface Panel {
   etapas: Conteo[];
   motivos: Conteo[];
   cartas: Conteo[];
+  /** Folders recibidos y despachados en recepción, por trámite. */
+  recepciones: { clave: string; texto: string; recibidos: number; despachados: number }[];
   claveInicial: boolean;
   colacion: Colacion;
   cambiosGuia: { id: number; creado: string; nombre: string; nivel: string; version: number; resumen: string }[];
@@ -187,12 +213,25 @@ export interface Recepcion {
   registradoPor: string;
   revisadoPor: string | null;
   actualizado: string;
+  /** Dónde está el trámite: kardex, registros, vicerrectorado, listo o entregado. */
+  etapa: Etapa;
+  etapaTexto: string;
+  /** Código de Registros y Admisiones (vacío si aún no lo hay). */
+  codigo: string;
   documentos?: { codigo: string; titulo: string; estado: EstadoDocumento }[];
   observaciones?: string;
+  /** Celular para avisar (el anotado en la recepción o el de su cuenta). */
+  telefono?: string;
+  /** Solo el anotado en la recepción (vacío = se usa el de su cuenta). */
+  telefonoPropio?: string;
+  movimientos?: { etapa: string; codigo: string; nota: string; nombre: string; creado: string }[];
+  avisos?: { canal: string; motivo: string; nombre: string; creado: string }[];
 }
 
+export type Etapa = 'kardex' | 'registros' | 'vicerrectorado' | 'listo' | 'entregado';
+
 export interface ListaRecepciones {
-  resumen: { total: number; hoy: number; completos: number; pendientes: number };
+  resumen: { total: number; hoy: number; completos: number; pendientes: number; despachados: number };
   tipos: { clave: TipoFolder; texto: string }[];
   expedidos: string[];
   pagina: number;

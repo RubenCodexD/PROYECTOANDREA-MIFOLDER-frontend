@@ -36,8 +36,8 @@ function BotonTema() {
 }
 
 /** Guarda la altura real de un elemento en una variable CSS (por ejemplo --alto-encabezado) y la
-    actualiza si cambia: en el celular el menú ocupa dos filas y el pie es más alto. Con eso, la
-    presentación de Inicio ocupa exactamente lo que queda de la pantalla. */
+    actualiza si cambia: en el celular el menú ocupa dos filas. La usan los avisos que se quedan
+    pegados debajo del menú. */
 function useAltoEnVariable(ref: RefObject<HTMLElement | null>, variable: string) {
   useEffect(() => {
     const el = ref.current;
@@ -125,21 +125,17 @@ const AUTORA = 'Andrea Dayana Tancara Quispe';
 const EQUIPO = ['Ruben Mamani Estaca', 'Maria Yuliana Flores Callari', 'Gisel Ariana Yanique Suxo'];
 
 export function Pie() {
-  const pie = useRef<HTMLElement>(null);
-  useAltoEnVariable(pie, '--alto-pie');
   // El personal de Kardex sale de sus cuentas (técnico, consultor(a) y auxiliar activos). Cuando
   // cambia la gestión y el técnico actualiza al personal, el pie cambia solo.
   const creditos = useCreditos().data;
   const kardex = creditos?.kardex ?? [];
   return (
-    <footer ref={pie}>
+    <footer>
       <FondoConexiones franja />
       <strong>Mi Folder{creditos?.gestion ? ` · Gestión ${creditos.gestion}` : ''}</strong>
       <span>Orientación académica · Ingeniería de Sistemas</span>
       <small>
-        Guía de apoyo. La aprobación corresponde a Kardex.
-        <br />
-        Procesamiento local. El PDF no se envía ni se conserva.
+        Guía de apoyo. La aprobación corresponde a Kardex. El PDF del récord no se envía ni se conserva.
       </small>
       {kardex.length > 0 && (
         <ul className="creditos-kardex">

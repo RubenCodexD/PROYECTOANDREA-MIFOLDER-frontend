@@ -167,8 +167,13 @@ export function resumir(paginas: PaginaRecord[]): ResultadoRecord {
 }
 
 export function elegibilidad(resultado: ResultadoRecord, nivel: 'azul' | 'naranja') {
-  const target = nivel === 'azul' ? 8 : 10,
-    relevantes = resultado.rows.filter(r => r.level <= target),
+  return elegibilidadSemestre(resultado, nivel === 'azul' ? 8 : 10);
+}
+
+/** ¿El récord muestra materias aprobadas del semestre `target` y todas las de hasta ese semestre con folio?
+    (6 = Técnico Superior con monografía, 8 = Técnico Superior directo, 10 = Licenciatura). */
+export function elegibilidadSemestre(resultado: ResultadoRecord, target: number) {
+  const relevantes = resultado.rows.filter(r => r.level <= target),
     missing = relevantes.filter(r => !r.folio).length,
     hasTarget = relevantes.some(r => r.level === target);
   return { target, missing, hasTarget, canConfirm: hasTarget && missing === 0 };
@@ -281,8 +286,10 @@ export function datosDeRecord(paginas: TextoPdf[][]): DatosRecord {
 /** Abre el PDF en este equipo (PDF.js corre en un "worker" para no trabar la página). */
 async function conPdf<T>(datos: ArrayBuffer, leer: (pdf: any, OPS: OpsPdf) => Promise<T>): Promise<T> {
   const [pdfjs, { default: urlWorker }] = await Promise.all([
-    import('pdfjs-dist'),
-    import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+    // Versión "legacy": la normal usa funciones muy nuevas y falla en celulares y navegadores
+    // que no están actualizados.
+    import('pdfjs-dist/legacy/build/pdf.mjs'),
+    import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
   ]);
   pdfjs.GlobalWorkerOptions.workerSrc = urlWorker;
   // pdf.js 6 ya no ejecuta código del PDF (la opción isEvalSupported desapareció).

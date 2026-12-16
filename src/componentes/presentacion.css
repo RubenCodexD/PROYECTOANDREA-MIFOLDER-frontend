@@ -2,9 +2,9 @@
    Los colores salen del tema de la página (claro u oscuro): el velo sobre las fotos se funde con el
    fondo de la página, y el título usa el azul de Sistemas combinado con el verde azulado de Mi Folder.
 
-   Inicio NO se desplaza: menú + presentación + pie caben justo en la pantalla. La presentación mide
-   el alto de la pantalla menos el menú (--alto-encabezado) y el pie (--alto-pie), que se miden en
-   Encabezado.tsx. Su contenido se adapta a ese espacio con "container queries" (unidades cqh). */
+   Inicio NO se desplaza: menú + presentación + pie caben justo en la pantalla. La presentación toma
+   el espacio que dejan el menú y el pie (con flexbox), y su contenido se adapta a ese espacio con
+   "container queries" (unidades cqh). */
 
 /* Sin barra de desplazamiento solo en Inicio (App.tsx pone la clase inicio-fijo). */
 html.inicio-fijo,
@@ -12,20 +12,34 @@ html.inicio-fijo body {
   height: 100%;
   overflow: hidden;
 }
+/* Menú y pie miden lo suyo; la presentación recibe el resto. "dvh" descuenta la barra de
+   direcciones del celular. */
+html.inicio-fijo #root {
+  height: 100vh;
+  height: 100dvh;
+}
+html.inicio-fijo #root > :is(header, footer) {
+  flex: none;
+}
+html.inicio-fijo #root > main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+}
 /* Pie más compacto en Inicio, para dejarle más espacio a la presentación. */
 html.inicio-fijo footer {
   margin-top: 0;
-  padding-block: 14px;
-  row-gap: 4px;
+  padding-block: 8px;
+  row-gap: 0;
 }
 html.inicio-fijo footer .creditos-kardex {
-  margin-top: 2px;
-  padding-top: 8px;
-  line-height: 1.5;
+  margin-top: 0;
+  padding-top: 4px;
+  line-height: 1.4;
 }
 html.inicio-fijo footer .creditos {
-  margin-top: 2px;
-  line-height: 1.6;
+  margin-top: 0;
+  line-height: 1.4;
 }
 @media (max-width: 780px) {
   html.inicio-fijo footer {
@@ -44,6 +58,12 @@ html.inicio-fijo footer .creditos {
   }
   html.inicio-fijo footer small {
     font-size: 11px;
+  }
+}
+/* Celular chico: el aviso legal del pie se deja para las otras pantallas y la foto gana espacio. */
+@media (max-width: 480px) and (max-height: 700px) {
+  html.inicio-fijo footer small {
+    display: none;
   }
 }
 /* Pantalla muy baja (celular acostado): en el pie quedan solo los nombres. */
@@ -87,9 +107,7 @@ main.principal-completo {
   grid-template-rows: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  /* Lo que queda de la pantalla. "dvh" descuenta la barra de direcciones del celular. */
-  height: calc(100vh - var(--alto-encabezado, 70px) - var(--alto-pie, 140px));
-  height: calc(100dvh - var(--alto-encabezado, 70px) - var(--alto-pie, 140px));
+  flex: 1 1 0; /* lo que queda de la pantalla */
   min-height: 180px;
   padding: clamp(10px, 3vh, 56px) max(20px, calc((100vw - 1180px) / 2)) clamp(10px, 2.5vh, 24px);
   overflow: hidden;

@@ -7,6 +7,7 @@ import { Anillo, ResultadoCompra } from '../componentes/Anillo';
 import { NoEncontrado } from '../componentes/Comunes';
 import { confeti } from '../componentes/efectos';
 import { Ejemplo } from '../componentes/Ejemplo';
+import { VentanaSeguir } from '../componentes/VentanaSeguir';
 import { AvisoColacion, Banner, Modos } from '../componentes/Partes';
 import { actualizar, leerEstado, pausa as almacenPausa, useEstado } from '../estado/almacen';
 import { avisar } from '../estado/avisos';
@@ -436,7 +437,10 @@ function Vigencia({ r, estado, nivel }: { r: Requisito; estado: Estado; nivel: N
 /** Entrega del folder base y devolución por Kardex (lo marca el estudiante). */
 function LineaTiempo({ base, estado }: { base: NivelBase; estado: Estado }) {
   const w = estado.workflow[base];
+  const { usuario } = useUsuario();
+  const [seguir, setSeguir] = useState(false); // ventana "¿Quieres seguir tu trámite?" (sin cuenta)
   const entregar = () => {
+    if (!usuario) return setSeguir(true); // sin cuenta no se guarda el avance: primero se registra
     if (!w.screened) return;
     if (confirm('¿Confirmas que ya entregaste físicamente este folder a Kardex?'))
       actualizar(b => {
@@ -472,7 +476,12 @@ function LineaTiempo({ base, estado }: { base: NivelBase; estado: Estado }) {
           </Link>
         )}
       </div>
-      <p className="muted">Lo marcas tú; no es el estado oficial de Kardex.</p>
+      <p className="muted">
+        {usuario
+          ? 'Lo marcas tú; el estado oficial lo ves en "Estado de tu folder en Kardex" (en Mis folders).'
+          : 'Si deseas seguir tu trámite, regístrate gratis: tu progreso se guarda en tu cuenta.'}
+      </p>
+      {seguir && <VentanaSeguir alCerrar={() => setSeguir(false)} />}
     </section>
   );
 }

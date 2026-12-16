@@ -39,7 +39,7 @@ export function Editor() {
         ) : (
           <>
             <p className="lead">Esta sección es para el personal de Kardex. Ingresa con tu cuenta para continuar.</p>
-            <Link className="button primary big" to="/ingresar?next=/editor">
+            <Link className="button primary big" to="/personal/ingresar?next=/editor">
               Ingresar
             </Link>
           </>

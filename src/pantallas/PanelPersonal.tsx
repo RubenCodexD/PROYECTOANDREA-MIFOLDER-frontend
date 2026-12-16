@@ -44,7 +44,7 @@ export function PanelPersonal() {
       </span>
       <h1>Personal y permisos</h1>
       <p className="lead">
-        Crea las cuentas del auxiliar de Kardex, consultor(a) y becarios, y marca qué puede hacer cada uno. Los cambios
+        Crea las cuentas del auxiliar de Kardex, consultor(a) y becarios (ingresan en «Personal de Kardex» con su usuario y contraseña), y marca qué puede hacer cada uno. Los cambios
         valen desde su próximo clic: no hace falta que vuelvan a ingresar.
       </p>
 
@@ -187,8 +187,21 @@ function NuevaPersona({ datos, alCrear }: { datos: Personal; alCrear: (c: ClaveM
             <input id="np-nombre" name="nombre" required maxLength={120} placeholder="Lic. Miguel Angel Guarachi" />
           </div>
           <div>
-            <label htmlFor="np-email">Correo (con este ingresa)</label>
-            <input id="np-email" name="email" type="email" required maxLength={160} autoComplete="off" />
+            <label htmlFor="np-email">Usuario (con este ingresa)</label>
+            <input
+              id="np-email"
+              name="email"
+              required
+              maxLength={160}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="marina.gonzales"
+              aria-describedby="np-email-ayuda"
+            />
+            <small id="np-email-ayuda" className="muted">
+              Sin espacios, por ejemplo marina.gonzales. No uses el correo con el que la persona ingresa como estudiante.
+            </small>
           </div>
           <div>
             <label htmlFor="np-cargo">Cargo</label>

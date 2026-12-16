@@ -4,6 +4,8 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useUsuario } from './api/consultas';
 import type { Permiso } from './api/tipos';
 import { Cargando, NoEncontrado, PantallaError } from './componentes/Comunes';
+import { AvisoRecoger } from './componentes/AvisoRecoger';
+import { CompletarPerfil } from './componentes/CompletarPerfil';
 import { activarApariciones, activarOndas, animarEntrada } from './componentes/efectos';
 import { FondoConexiones } from './componentes/FondoConexiones';
 import { Encabezado, Pie } from './componentes/Encabezado';
@@ -16,7 +18,7 @@ import { Asistente } from './pantallas/Asistente';
 import { Ayuda } from './pantallas/Ayuda';
 import { Calculadora } from './pantallas/Calculadora';
 import { Cartas } from './pantallas/Cartas';
-import { Cuenta, Ingresar, Registro } from './pantallas/Cuentas';
+import { Cuenta, Ingresar, IngresarPersonal, Registro } from './pantallas/Cuentas';
 import { Editor } from './pantallas/Editor';
 import { Enlaces } from './pantallas/Enlaces';
 import { Faltan } from './pantallas/Faltan';
@@ -51,7 +53,11 @@ function Protegida({
   const salio = recienSalio.usar();
   if (cargando) return <Cargando />;
   if (!usuario && salio) return <Navigate to="/" replace />;
-  if (!usuario) return <Navigate to={`/ingresar?next=${encodeURIComponent(pathname)}`} replace />;
+  if (!usuario) {
+    // Las pantallas del personal piden el acceso del personal; "Mi cuenta", el de estudiantes.
+    const entrada = permiso || tecnico || personal ? '/personal/ingresar' : '/ingresar';
+    return <Navigate to={`${entrada}?next=${encodeURIComponent(pathname)}`} replace />;
+  }
   if ((permiso && !puede(permiso)) || (tecnico && !esTecnico) || (personal && !esPersonal))
     return (
       <PantallaError
@@ -120,6 +126,7 @@ export function App() {
       {/* Inicio tiene sus fotos; las demás pantallas, el fondo de conexiones. */}
       {pathname !== '/' && <FondoConexiones />}
       <Encabezado />
+      <AvisoRecoger />
       {/* En Inicio la presentación ocupa todo el ancho de la ventana. */}
       <main id="app" ref={app} style={estilo} className={pathname === '/' ? 'principal-completo' : undefined}>
         <Routes>
@@ -135,6 +142,7 @@ export function App() {
           <Route path="/asistente" element={<Asistente />} />
           <Route path="/editor" element={<Editor />} />
           <Route path="/ingresar" element={<Ingresar />} />
+          <Route path="/personal/ingresar" element={<IngresarPersonal />} />
           <Route path="/registro" element={<Registro />} />
           <Route
             path="/cuenta"
@@ -219,6 +227,7 @@ export function App() {
       <div id="notice" role="status" aria-live="polite">
         {textoAviso}
       </div>
+      <CompletarPerfil />
       <GuiaInicio alInicio={pathname === '/folders'} />
     </>
   );

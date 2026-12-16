@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 
 import { useCatalogo, useUsuario } from '../api/consultas';
 import { Anillo, Contador } from '../componentes/Anillo';
+import { EstadoKardex } from '../componentes/EstadoKardex';
 import { Banner, Modos } from '../componentes/Partes';
 import { abrirGuiaInicio } from '../componentes/GuiaInicio';
 import { useEstado } from '../estado/almacen';
@@ -89,6 +90,7 @@ export function MisFolders() {
             o <Link to="/ingresar">ingresa</Link>.
           </div>
         )}
+        <EstadoKardex />
         <div className="section-head">
           <h2>Mis folders</h2>
           <Modos />

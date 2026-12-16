@@ -774,16 +774,6 @@ textarea.codigo {
 }
 
 /* Recepción: búsqueda por C.I., ejemplos, exportación y ventana de requisito */
-.buscar-ci {
-  margin: 10px 0;
-}
-.buscar-ci > div {
-  display: flex;
-  gap: 8px;
-}
-.buscar-ci input {
-  max-width: 260px;
-}
 .exportar-recepciones {
   align-items: end;
   margin: 10px 0 14px;
@@ -814,7 +804,7 @@ textarea.codigo {
 .ventana-requisito::backdrop {
   background: rgba(3, 10, 14, 0.65);
 }
-.ventana-requisito label {
+.ventana-requisito label:not(.solo-texto) {
   display: flex;
   gap: 10px;
   align-items: flex-start;

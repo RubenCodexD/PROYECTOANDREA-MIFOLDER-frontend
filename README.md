@@ -18,6 +18,17 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
   (se lee en el navegador y **nunca se envía**) para saber cuántos certificados comprar, generan
   sus cartas en PDF y ven lo que les falta. Sin cuenta, su avance queda en el navegador; con
   cuenta, se guarda en el servidor.
+- **Seguir mi trámite (sin cuenta):** el botón **"Ya entregué mi folder"** abre una ventana que invita a
+  registrarse gratis (con Google o con correo) para guardar el progreso. Quien venció todo **6º semestre**
+  (Técnico Superior con monografía) primero **confirma su semestre** subiendo su récord: se comprueba que
+  sea un récord y no un historial, y se cuentan de nuevo los certificados. Después del registro, **Mis
+  folders** muestra el **Estado de tu folder en Kardex** (lo que el personal registra en recepción; se
+  une por el R.U. y el nombre). Archivos: `VentanaSeguir.tsx`, `BotonGoogle.tsx`, `EstadoKardex.tsx`.
+- **Celular y aviso de recoger:** al inscribirse se pide el celular (con consentimiento); quien entra con Google lo
+  da en una ventana (`CompletarPerfil.tsx`). En Mis folders, la tarjeta *Estado de tu folder en Kardex* muestra la
+  línea de tiempo del trámite y el código de Registros y Admisiones; cuando el folder vuelve a Kardex sale un aviso
+  en todas las páginas (`AvisoRecoger.tsx`). El personal anota etapa y código y avisa por WhatsApp desde el detalle
+  de la recepción (`Recepcion.tsx`, mensajes en `src/nucleo/avisos.ts`).
 - **Enlaces (`/enlaces`):** Inscripciones (notas, formulario, seguimiento y certificados), Matriculación
   (matrícula y Formulario 01) y el Aula virtual (Moodle). La lista está en `src/pantallas/Enlaces.tsx`.
 - **Personal de Kardex:** editor de la guía, panel de seguimiento de estudiantes y fecha de colación.
