@@ -272,7 +272,7 @@ export function RecepcionLista() {
 function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
   const cliente = useQueryClient();
   const navegar = useNavigate();
-  const vacio = { nombre: '', ci: '', expedido: 'LP', ru: '' };
+  const vacio = { nombre: '', ci: '', expedido: 'LP', ru: '', telefono: '' };
   const [campos, setCampos] = useState(vacio);
   const [tipo, setTipo] = useState<TipoFolder>('azul');
   const [confirmando, setConfirmando] = useState(false);
@@ -296,7 +296,7 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
     <details className="panel nueva-persona" open>
       <summary>📥 Recibir un folder</summary>
       <BuscarInscrito alEncontrar={i => setCampos(a => ({ ...a, nombre: i.nombre, ci: i.ci, ru: i.ru }))} />
-      <LeerRecord alLeer={d => setCampos({ nombre: d.nombre, ci: d.ci, expedido: d.expedido || 'LP', ru: d.ru })} />
+      <LeerRecord alLeer={d => setCampos(a => ({ nombre: d.nombre, ci: d.ci, expedido: d.expedido || 'LP', ru: d.ru, telefono: a.telefono }))} />
       {crear.error && (
         <div className="aviso-error">
           <Errores error={crear.error} />
@@ -323,6 +323,10 @@ function NuevaRecepcion({ datos }: { datos: ListaRecepciones }) {
           <div>
             <label htmlFor="rc-ru">R.U.</label>
             <input id="rc-ru" required inputMode="numeric" maxLength={20} value={campos.ru} onChange={e => poner('ru', e.target.value)} autoComplete="off" />
+          </div>
+          <div>
+            <label htmlFor="rc-tel">Celular (opcional)</label>
+            <input id="rc-tel" type="tel" inputMode="tel" maxLength={20} value={campos.telefono} onChange={e => poner('telefono', e.target.value)} placeholder="70012345" autoComplete="off" />
           </div>
         </div>
         <fieldset className="tipos-folder">

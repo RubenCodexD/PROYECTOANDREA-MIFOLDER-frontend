@@ -30,7 +30,7 @@ import {
   type Registro,
   type Valor
 } from '../nucleo/documentos';
-import { cronogramaDeExcel, tieneCronograma, type ConfigDefensa } from '../nucleo/listas';
+import { cronogramaDeExcel, type ConfigDefensa } from '../nucleo/listas';
 
 interface Plantilla {
   clave: string;
@@ -78,7 +78,7 @@ function configInicial(): ConfigDefensa {
   const porDefecto: ConfigDefensa = {
     fechaMemo: hoyTexto(), fechaResolucion: '', gestion: String(new Date().getFullYear()),
     prefijoPresidente: 'P', prefijoSecretario: 'S', prefijoVocal: 'V', prefijoTutor: 'T',
-    nroInicial: 1, nroInicialTutor: 1
+    nroInicial: 1, nroInicialTutor: 1, celdaInicio: '', modalidad: ''
   };
   try {
     return { ...porDefecto, ...JSON.parse(localStorage.getItem('defensa-config') || '{}'), fechaMemo: porDefecto.fechaMemo };
@@ -93,15 +93,16 @@ export function DocumentosDefensa() {
   const [cronograma, setCronograma] = useState<{ archivo: string; hojas: Hoja[] } | null>(null);
   const [config, setConfig] = useState<ConfigDefensa>(configInicial);
   const [generos, setGeneros] = useState<Record<number, string>>({});
-  const armado = useMemo(() => {
+  const lectura = useMemo(() => {
     if (!cronograma) return null;
     try {
       const r = cronogramaDeExcel(cronograma.hojas, config);
-      return { archivo: cronograma.archivo, ...r, filas: r.filas.map((f, i): Registro => ({ ...f, GENERO: generos[i] ?? f.GENERO })) };
-    } catch {
-      return null;
+      return { ok: { archivo: cronograma.archivo, ...r, filas: r.filas.map((f, i): Registro => ({ ...f, GENERO: generos[i] ?? f.GENERO })) } };
+    } catch (e) {
+      return { error: (e as Error).message };
     }
   }, [cronograma, config, generos]);
+  const armado = lectura && 'ok' in lectura ? lectura.ok : null;
   const datos = cronograma ? armado : deDatos;
   const cambiarConfig = (k: keyof ConfigDefensa, v: string) => {
     const n = { ...config, [k]: k.startsWith('nro') ? Math.max(1, Number(v) || 1) : v };
@@ -147,21 +148,43 @@ export function DocumentosDefensa() {
         setDatos({ archivo: archivo.name, ...deHojaDatos });
         r = deHojaDatos;
       } catch (e) {
-        if (!tieneCronograma(hojas)) throw e;
-        r = cronogramaDeExcel(hojas, config); // hoja del cronograma, datos desde la fila 4
+        // Sin hoja DATOS se lee como cronograma. Se guarda el Excel aunque no se reconozca, para que se pueda
+        // indicar la celda donde empiezan los datos sin volver a subirlo.
         setCronograma({ archivo: archivo.name, hojas });
+        try {
+          r = cronogramaDeExcel(hojas, config);
+        } catch (e2) {
+          throw Error(`${(e2 as Error).message} Escribe abajo la celda donde empiezan los datos (por ejemplo A5).`);
+        }
+        void e;
       }
       if (!r.filas.length) throw Error(`La hoja ${r.hoja} no tiene postulantes.`);
       setElegidas(new Set(r.filas.map((_, i) => i)));
       setEstado({ ok: `Hoja "${r.hoja}": ${r.filas.length} postulante(s).` });
     } catch (e) {
       setDatos(null);
-      setCronograma(null);
       setEstado({ error: (e as Error).message });
     }
   };
 
+  // Al cambiar la celda de inicio (o el Excel) se vuelven a elegir todos los postulantes leídos.
+  const cuantos = armado?.filas.length ?? 0;
+  const firma = armado ? armado.archivo + armado.columnas.join() : '';
+  useEffect(() => {
+    if (cuantos) setElegidas(new Set(Array.from({ length: cuantos }, (_, i) => i)));
+  }, [cuantos, firma]);
+
   const faltan = (clave: string) => (datos ? (campos[clave] ?? []).filter(c => !datos.columnas.includes(c)) : []);
+
+  // Se marcan solos los documentos que este Excel puede llenar completos (se pueden cambiar a mano).
+  const columnasLeidas = datos?.columnas.join() ?? '';
+  useEffect(() => {
+    if (!columnasLeidas || !PLANTILLAS.every(p => campos[p.clave])) return;
+    const cols = columnasLeidas.split(',');
+    const faltantes = (clave: string) => (campos[clave] ?? []).filter(c => !cols.includes(c)).length;
+    const menos = Math.min(...PLANTILLAS.map(p => faltantes(p.clave)));
+    setDocs(new Set(PLANTILLAS.filter(p => faltantes(p.clave) === menos).map(p => p.clave)));
+  }, [columnasLeidas, campos]);
   const filas = datos ? datos.filas.filter((_, i) => elegidas.has(i)) : [];
 
   // El acta usa el género (Licenciado / Licenciada): sin ese dato no se genera.
@@ -238,8 +261,9 @@ export function DocumentosDefensa() {
       <div className="panel">
         <h2>1. Excel de la defensa</h2>
         <p className="muted">
-          Sube el <b>cronograma de defensa</b> (hoja "4TA DEFENSA GRADO": encabezados en la fila 3 y postulantes desde la
-          fila 4). También sirve un Excel con hoja <b>DATOS</b> como el de la combinación de correspondencia.
+          Sube el <b>cronograma de defensa</b> (la hoja "4TA DEFENSA GRADO", el de un diplomado, etc.). Si los datos no
+          empiezan donde el sistema los busca, al subirlo podrás escribir la <b>celda donde empiezan</b>. También sirve un
+          Excel con hoja <b>DATOS</b> como el de la combinación de correspondencia.
         </p>
         <div className="actions">
           <label className="button primary" htmlFor="excel-defensa">
@@ -274,6 +298,19 @@ export function DocumentosDefensa() {
 
       {cronograma && (
         <div className="panel" style={{ marginTop: 20 }}>
+          <h2>Cómo leer el cronograma</h2>
+          <div className="nueva-persona-campos">
+            <div>
+              <label htmlFor="cfg-celdaInicio">Celda donde empiezan los datos (opcional)</label>
+              <input id="cfg-celdaInicio" type="text" value={config.celdaInicio ?? ''} placeholder="Ej.: A5 (vacío = detectar sola)" maxLength={8} onChange={e => cambiarConfig('celdaInicio', e.target.value)} />
+            </div>
+          </div>
+          <p className="muted">
+            Es la celda del <b>primer postulante</b>; los encabezados se leen de la fila de arriba. {armado && (
+              <>Ahora se leen los encabezados de la fila <b>{armado.filaEncabezados}</b> y los datos desde la fila <b>{armado.filaDatos}</b>.</>
+            )}
+          </p>
+          {lectura && 'error' in lectura && <p className="aviso-error">{lectura.error}</p>}
           <h2>Datos para los memorándums</h2>
           <p className="muted">El cronograma no trae estos datos. Se recuerdan para la próxima vez.</p>
           <div className="nueva-persona-campos">
@@ -287,12 +324,13 @@ export function DocumentosDefensa() {
                 ['prefijoPresidente', 'Prefijo presidente', 'text'],
                 ['prefijoSecretario', 'Prefijo secretario', 'text'],
                 ['prefijoVocal', 'Prefijo vocal', 'text'],
-                ['prefijoTutor', 'Prefijo tutor', 'text']
+                ['prefijoTutor', 'Prefijo tutor', 'text'],
+                ['modalidad', 'Modalidad (si el Excel no la trae)', 'text']
               ] as const
             ).map(([k, etiqueta, tipo]) => (
               <div key={k}>
                 <label htmlFor={`cfg-${k}`}>{etiqueta}</label>
-                <input id={`cfg-${k}`} type={tipo} min={tipo === 'number' ? 1 : undefined} value={config[k]} placeholder={k === 'fechaResolucion' ? '24/11/2026' : undefined} onChange={e => cambiarConfig(k, e.target.value)} />
+                <input id={`cfg-${k}`} type={tipo} min={tipo === 'number' ? 1 : undefined} value={config[k] ?? ''} placeholder={k === 'fechaResolucion' ? '24/11/2026' : k === 'modalidad' ? 'Ej.: Diplomado' : undefined} onChange={e => cambiarConfig(k, e.target.value)} />
               </div>
             ))}
           </div>
@@ -303,7 +341,8 @@ export function DocumentosDefensa() {
       {datos && (
         <>
           <div className="panel" style={{ marginTop: 20 }}>
-            <h2>2. Documentos</h2>
+            <h2>2. Documentos a generar</h2>
+            <p className="muted">Marca solo los que necesitas. Los que el Excel no puede llenar completos salen sin marcar y con aviso.</p>
             <div className="permisos-lista">
               {PLANTILLAS.map(p => {
                 const f = faltan(p.clave);

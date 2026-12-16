@@ -79,3 +79,34 @@ describe('carta de conformidad', () => {
     expect(documentosEntregados(r)).toEqual(['Carta']);
   });
 });
+
+describe('cronograma de diplomado (encabezados distintos, datos en otra fila)', () => {
+  const diplomado: Hoja = {
+    nombre: 'diplomado',
+    filas: [
+      [null, null, null, 'LECTURA MODALIDAD VIA DIPLOMADO'],
+      [],
+      [],
+      ['N°', 'NUMERO ACTA', 'RESOLUCION HCC\r\n24/11/2026', 'APELLIDOS Y NOMBRES', 'REGISTRO UNIVERSITARIO', 'CEDULA IDENTIDAD', 'CELULAR', 'FECHA', 'HORAS', 'PRESIDENTE', 'DOCENTE TRIBUNAL EVALUADOR 1', 'DOCENTE TRIBUNAL EVALUADOR 2', 'TEMA', 'RESOLUCION HCC APROBACION TEMA PERFIL'],
+      [1, 854, 611, 'PEREZ QUISPE ANA', 200012345, '1234567 LP', 70000000, 46373, 0.6666666666666666, 'M. SC. LIC. UNO DOS', 'M. SC. LIC. TRES CUATRO', 'M. SC. ING. CINCO SEIS', 'UN TEMA', '108/2026']
+    ]
+  };
+
+  it('reconoce las variantes y deja fuera lo que no existe (tutor, modalidad)', () => {
+    const r = cronogramaDeExcel([diplomado], config);
+    expect(r.filas).toHaveLength(1);
+    expect(r.columnas).toEqual(expect.arrayContaining(['POSTULANTE', 'PRESIDENTE', 'SECRETARIO', 'VOCAL', 'ACTA_DEFENSA', 'HORA']));
+    expect(r.columnas).not.toContain('TUTOR');
+    expect(r.columnas).not.toContain('MODALIDAD');
+    const f = r.filas[0];
+    expect([f.ACTA_DEFENSA, f.RESOLUCION, f.HORA, f.SECRETARIO, f.VOCAL, f.TITULO]).toEqual([854, '611/2026', '16:00:00 pm', 'M. Sc. Lic. Tres Cuatro', 'M. Sc. Ing. Cinco Seis', 'UN TEMA']);
+    expect([r.filaEncabezados, r.filaDatos]).toEqual([4, 5]);
+  });
+
+  it('usa la celda de inicio que se indique', () => {
+    expect(cronogramaDeExcel([diplomado], { ...config, celdaInicio: 'A5' }).filas).toHaveLength(1);
+    expect(cronogramaDeExcel([diplomado], { ...config, celdaInicio: '5' }).filaDatos).toBe(5);
+    expect(() => cronogramaDeExcel([diplomado], { ...config, celdaInicio: 'zzz' })).toThrow(/A5/);
+    expect(() => cronogramaDeExcel([diplomado], { ...config, celdaInicio: 'A30' })).toThrow(/APELLIDOS/);
+  });
+});

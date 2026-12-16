@@ -10,6 +10,7 @@ import type {
   Cuenta,
   MiTramite,
   DetalleEstudiante,
+  ListaComunicar,
   ListaRecepciones,
   Panel,
   Permiso,
@@ -27,7 +28,8 @@ export const claves = {
   personal: ['panel', 'personal'] as const,
   creditos: ['creditos'] as const,
   recepciones: (filtro: string) => ['panel', 'recepciones', filtro] as const,
-  recepcion: (id: number) => ['panel', 'recepcion', id] as const
+  recepcion: (id: number) => ['panel', 'recepcion', id] as const,
+  comunicar: (filtro: string, buscar: string) => ['panel', 'comunicar', filtro, buscar] as const
 };
 
 export function useSesion() {
@@ -90,6 +92,14 @@ export function useRecepciones(filtro: string) {
   return useQuery({
     queryKey: claves.recepciones(filtro),
     queryFn: () => api<ListaRecepciones>('GET', `recepciones?${filtro}`),
+    placeholderData: anterior => anterior
+  });
+}
+
+export function useComunicar(filtro: string, buscar: string) {
+  return useQuery({
+    queryKey: claves.comunicar(filtro, buscar),
+    queryFn: () => api<ListaComunicar>('GET', `comunicar?filtro=${filtro}&buscar=${encodeURIComponent(buscar)}`),
     placeholderData: anterior => anterior
   });
 }

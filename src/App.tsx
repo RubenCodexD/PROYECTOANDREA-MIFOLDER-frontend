@@ -28,6 +28,7 @@ import { Panel } from './pantallas/Panel';
 import { PanelEstudiante } from './pantallas/PanelEstudiante';
 import { PanelPersonal } from './pantallas/PanelPersonal';
 import { Kardex } from './pantallas/Kardex';
+import { Comunicar } from './pantallas/Comunicar';
 import { RecepcionDetalle, RecepcionLista } from './pantallas/Recepcion';
 
 // Herramientas del personal que pesan más (plantillas Word y Excel): se descargan solo al abrirlas.
@@ -189,6 +190,14 @@ export function App() {
             element={
               <Protegida permiso="recepcion">
                 <RecepcionLista />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/kardex/comunicar"
+            element={
+              <Protegida permiso="recepcion">
+                <Comunicar />
               </Protegida>
             }
           />

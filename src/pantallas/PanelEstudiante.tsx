@@ -85,13 +85,26 @@ function Detalle({ d }: { d: DetalleEstudiante }) {
             <dd>{e.email}</dd>
             <dt>R.U.</dt>
             <dd>{e.registroUniversitario || '—'}</dd>
+            <dt>Celular</dt>
+            <dd>{e.celular || '—'}</dd>
             <dt>Folder</dt>
             <dd>{f.nivelNombre || 'Todavía no eligió'}</dd>
+            <dt>En Kardex</dt>
+            <dd>
+              {e.recepciones.length === 0
+                ? 'Aún no recibido en ventanilla'
+                : e.recepciones.map(r => (
+                    <div key={r.id}>
+                      {r.tipoNombre}: <b>{r.despachado ? 'Despachado' : r.etapaTexto}</b>{' '}
+                      {puede('recepcion') && <Link to={`/kardex/recepcion/${r.id}`}>Revisar</Link>}
+                    </div>
+                  ))}
+            </dd>
             <dt>Avance</dt>
             <dd>{f.porcentaje}%</dd>
             <dt>Última actividad</dt>
             <dd>{f.diasTexto}</dd>
-            <dt>Tencia</dt>
+            <dt>Tenencia</dt>
             <dd>
               {f.tencia ? (
                 <>

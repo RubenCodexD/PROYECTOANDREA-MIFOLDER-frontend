@@ -45,7 +45,7 @@ describe('certificados', () => {
   });
 });
 
-describe('vigencia de la tencia', () => {
+describe('vigencia de la tenencia', () => {
   it('vale hasta el 31 de diciembre del año en que se saca', () => {
     expect(venceEl('2026-03-15', 'gestion')).toBe('2026-12-31');
     expect(venceEl('2026-03-15', '')).toBeNull();

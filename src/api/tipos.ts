@@ -144,7 +144,15 @@ export interface Panel {
 }
 
 export interface DetalleEstudiante {
-  estudiante: { id: number; nombre: string; email: string; registroUniversitario: string; creado: string };
+  estudiante: {
+    id: number;
+    nombre: string;
+    email: string;
+    registroUniversitario: string;
+    creado: string;
+    celular: string;
+    recepciones: { id: number; tipoNombre: string; etapaTexto: string; despachado: string | null }[];
+  };
   fila: FilaEstudiante;
   historial: {
     id: number;
@@ -225,7 +233,30 @@ export interface Recepcion {
   /** Solo el anotado en la recepción (vacío = se usa el de su cuenta). */
   telefonoPropio?: string;
   movimientos?: { etapa: string; codigo: string; nota: string; nombre: string; creado: string }[];
-  avisos?: { canal: string; motivo: string; nombre: string; creado: string }[];
+  avisos?: { canal: string; motivo: string; nota: string; nombre: string; creado: string }[];
+}
+
+/** Una fila del panel "Comunicar a estudiantes". */
+export interface FilaComunicar {
+  id: number;
+  nombre: string;
+  ru: string;
+  tipoNombre: string;
+  etapa: Etapa;
+  etapaTexto: string;
+  codigo: string;
+  telefono: string;
+  entregado: boolean;
+  porAvisar: boolean;
+  comunicoCodigo: boolean;
+  comunicoRecoger: boolean;
+  volvio: boolean;
+  avisos: { id: number; motivo: string; motivoTexto: string; canal: string; nota: string; nombre: string; creado: string }[];
+}
+export type FiltroComunicar = 'por_avisar' | 'avisados' | 'volvieron' | 'todos';
+export interface ListaComunicar {
+  cuentas: Record<FiltroComunicar, number>;
+  filas: FilaComunicar[];
 }
 
 export type Etapa = 'kardex' | 'registros' | 'vicerrectorado' | 'listo' | 'entregado';

@@ -837,3 +837,40 @@ textarea.codigo {
 .doc-fila label {
   flex: 1 1 240px;
 }
+
+/* Panel "Comunicar a estudiantes" */
+.filtros-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lista-comunicar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.fila-comunicar {
+  border: 1px solid var(--border, rgba(127, 127, 127, 0.3));
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.fila-comunicar-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fila-comunicar-estado {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.fila-comunicar-mas {
+  border-top: 1px dashed rgba(127, 127, 127, 0.4);
+  padding-top: 10px;
+}

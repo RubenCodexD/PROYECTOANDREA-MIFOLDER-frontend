@@ -65,6 +65,10 @@ export interface ConfigDefensa {
   prefijoTutor: string;
   nroInicial: number;
   nroInicialTutor: number;
+  /** Celda donde empiezan los datos ("A5"). Vacío = detectarla sola. */
+  celdaInicio?: string;
+  /** Modalidad que se usa si el Excel no tiene columna MODALIDAD (por ejemplo, "Diplomado"). */
+  modalidad?: string;
 }
 
 /** "Lic. Victor Hugo": como PROPER de Excel (mayúscula después de cada carácter que no es letra). */
@@ -90,34 +94,79 @@ const esCronograma = (c: string[]) => c.some(x => /APELLIDOS Y NOMBRES/.test(x))
 /** ¿El Excel tiene una hoja de cronograma de defensa? */
 export const tieneCronograma = (hojas: Hoja[]) => hojas.some(h => buscarCabecera(h, esCronograma));
 
-/** Arma los mismos campos que la hoja DATOS (la de combinar correspondencia) a partir del cronograma. */
-export function cronogramaDeExcel(hojas: Hoja[], config: ConfigDefensa): { hoja: string; columnas: string[]; filas: Registro[] } {
+/** "A5", "b 12" o solo "5" → { fila: 5, columna: 0 } (fila 1 = la primera del Excel). null si está vacío o mal escrito. */
+export function parseCelda(texto: string): { fila: number; columna: number } | null {
+  const m = /^\s*([A-Za-z]{0,3})\s*(\d{1,5})\s*$/.exec(texto);
+  if (!m || +m[2] < 1) return null;
+  let columna = 0;
+  for (const ch of m[1].toUpperCase()) columna = columna * 26 + ch.charCodeAt(0) - 64;
+  return { fila: +m[2], columna: Math.max(0, columna - 1) };
+}
+
+/** Busca la fila de encabezados de una hoja: la que está justo encima de la celda de inicio, o (sin celda) la que
+ *  tiene "APELLIDOS Y NOMBRES" y "PRESIDENTE". */
+function cabeceraCronograma(h: Hoja, celdaInicio: string) {
+  const celda = parseCelda(celdaInicio);
+  if (!celda) {
+    const c = buscarCabecera(h, esCronograma);
+    return c && { ...c, primera: c.i + 1, desde: 0 };
+  }
+  // Los encabezados son la primera fila con texto por encima de la celda (hasta 3 filas arriba).
+  for (let i = celda.fila - 2; i >= Math.max(0, celda.fila - 4); i--) {
+    const cab = Array.from(h.filas[i] ?? [], norm);
+    if (cab.some((x, j) => j >= celda.columna && x)) return { i, cab, primera: celda.fila - 1, desde: celda.columna };
+  }
+  return null;
+}
+
+/** Nombres de las columnas que se encontraron en el cronograma (para mostrarlos al usuario). */
+export interface LecturaCronograma {
+  hoja: string;
+  columnas: string[];
+  filas: Registro[];
+  /** Fila (1 = la primera del Excel) donde se leyeron los encabezados y desde donde empiezan los datos. */
+  filaEncabezados: number;
+  filaDatos: number;
+}
+
+/** Arma los mismos campos que la hoja DATOS (la de combinar correspondencia) a partir del cronograma.
+ *  Solo "APELLIDOS Y NOMBRES" es obligatorio: lo que no se encuentre queda fuera de `columnas` y la pantalla
+ *  avisa qué documentos lo necesitan. Se reconocen variantes: "FECHA", "HORAS", "TEMA", "DOCENTE TRIBUNAL EVALUADOR 1/2". */
+export function cronogramaDeExcel(hojas: Hoja[], config: ConfigDefensa): LecturaCronograma {
+  const explicita = !!parseCelda(config.celdaInicio ?? '');
+  if ((config.celdaInicio ?? '').trim() && !explicita) throw Error('La celda de inicio debe verse como A5 (o solo el número de fila).');
   for (const h of hojas) {
-    const cab = buscarCabecera(h, esCronograma);
+    const cab = cabeceraCronograma(h, config.celdaInicio ?? '');
     if (!cab) continue;
-    const c = cab.cab;
-    const col = {
-      n: columna(c, /^N[°º O]*$/),
-      acta: columna(c, /ACTA/),
-      res: columna(c, /^RESOLUCION HCC/),
-      hora: columna(c, /^HORA/),
-      fecha: columna(c, /FECHA DEFENSA/),
-      ci: columna(c, /CEDULA/),
-      ru: columna(c, /REG.*UNIV/),
-      post: columna(c, /APELLIDOS Y NOMBRES/),
-      pres: columna(c, /PRESIDENTE/),
-      sec: columna(c, /SECRETARIO/),
-      voc: columna(c, /VOCAL/),
-      tut: columna(c, /TUTOR/),
-      mod: columna(c, /^MODALIDAD/),
-      tit: columna(c, /TITULO/),
-      gen: columna(c, /GENERO|SEXO/)
+    const c = cab.cab.map((x, j) => (j < cab.desde ? '' : x));
+    const alguna = (...res: RegExp[]) => {
+      for (const re of res) {
+        const j = columna(c, re);
+        if (j >= 0) return j;
+      }
+      return -1;
     };
-    const falta = (['post', 'fecha', 'acta', 'res', 'pres', 'sec', 'voc', 'tut', 'mod', 'tit'] as const).filter(k => col[k] < 0);
-    if (falta.length) throw Error('Al cronograma le faltan columnas: ' + falta.join(', ') + '.');
+    const col = {
+      n: alguna(/^N[°º O]*$/),
+      acta: alguna(/ACTA/),
+      res: alguna(/^RESOLUCION HCC(?!.*(APROB|TEMA|PERFIL))/, /^RESOLUCION/),
+      hora: alguna(/^HORA/),
+      fecha: alguna(/FECHA DEFENSA/, /^FECHA/),
+      ci: alguna(/CEDULA|CARNET|^C\.?I\.?$/),
+      ru: alguna(/REG.*UNIV|^R\.?U\.?$/),
+      post: alguna(/APELLIDOS Y NOMBRES/, /^POSTULANTE|^ESTUDIANTE|^NOMBRES?$/),
+      pres: alguna(/PRESIDENTE/),
+      sec: alguna(/SECRETARIO/, /TRIBUNAL.*\b1$|EVALUADOR\s*1$|DOCENTE\s*1$/),
+      voc: alguna(/VOCAL/, /TRIBUNAL.*\b2$|EVALUADOR\s*2$|DOCENTE\s*2$/),
+      tut: alguna(/TUTOR/),
+      mod: alguna(/^MODALIDAD/),
+      tit: alguna(/TITULO/, /^TEMA/),
+      gen: alguna(/GENERO|SEXO/)
+    };
+    if (col.post < 0) throw Error('No se encontró la columna "APELLIDOS Y NOMBRES". Revisa la celda donde empiezan los datos.');
     const celda = (f: Celda[], i: number) => (i < 0 ? null : (f[i] ?? null));
     const filas: Registro[] = h.filas
-      .slice(cab.i + 1)
+      .slice(cab.primera)
       .filter(f => f && limpio(f[col.post]))
       .map((f, i) => {
         const n = Number(celda(f, col.n)) || i + 1;
@@ -127,7 +176,8 @@ export function cronogramaDeExcel(hojas: Hoja[], config: ConfigDefensa): { hoja:
         };
         const fecha = aFecha(celda(f, col.fecha));
         const res = limpio(celda(f, col.res));
-        return {
+        const nombre = (j: number) => comoNombre(limpio(celda(f, j)));
+        const todo: Registro = {
           N: n,
           MEMO_NRO_P: memo(config.prefijoPresidente, config.nroInicial),
           MEMO_NRO_S: memo(config.prefijoSecretario, config.nroInicial),
@@ -139,10 +189,10 @@ export function cronogramaDeExcel(hojas: Hoja[], config: ConfigDefensa): { hoja:
           FECHA_DEFENSA_TEXTO: fecha ? formatoFecha(fecha, "dddd d 'de' MMMM 'de' yyyy") : limpio(celda(f, col.fecha)),
           HORA: horaTexto(celda(f, col.hora)),
           POSTULANTE: limpio(celda(f, col.post)),
-          PRESIDENTE: comoNombre(limpio(celda(f, col.pres))),
-          SECRETARIO: comoNombre(limpio(celda(f, col.sec))),
-          VOCAL: comoNombre(limpio(celda(f, col.voc))),
-          TUTOR: comoNombre(limpio(celda(f, col.tut))),
+          PRESIDENTE: nombre(col.pres),
+          SECRETARIO: nombre(col.sec),
+          VOCAL: nombre(col.voc),
+          TUTOR: nombre(col.tut),
           MODALIDAD: limpio(celda(f, col.mod)),
           TITULO: limpio(celda(f, col.tit)),
           GENERO: limpio(celda(f, col.gen)).toUpperCase(),
@@ -152,8 +202,18 @@ export function cronogramaDeExcel(hojas: Hoja[], config: ConfigDefensa): { hoja:
           FECHA_DEFENSA: celda(f, col.fecha),
           RESOLUCION_HCC: celda(f, col.res)
         };
+        // Un dato cuya columna no existe en el Excel no se inventa: queda fuera para que se avise.
+        const fuente: Record<string, number> = {
+          RESOLUCION: col.res, FECHA_DEFENSA_TEXTO: col.fecha, HORA: col.hora, PRESIDENTE: col.pres, SECRETARIO: col.sec,
+          VOCAL: col.voc, TUTOR: col.tut, MODALIDAD: col.mod, TITULO: col.tit, CEDULA_IDENTIDAD: col.ci, REG_UNIV: col.ru,
+          ACTA_DEFENSA: col.acta, FECHA_DEFENSA: col.fecha, RESOLUCION_HCC: col.res
+        };
+        for (const [campo, j] of Object.entries(fuente)) if (j < 0) delete todo[campo];
+        if (col.mod < 0 && (config.modalidad ?? '').trim()) todo.MODALIDAD = config.modalidad!.trim();
+        if (col.gen < 0) todo.GENERO = ''; // el género se elige a mano en la pantalla
+        return todo;
       });
-    return { hoja: h.nombre, columnas: filas[0] ? Object.keys(filas[0]) : [], filas };
+    return { hoja: h.nombre, columnas: filas[0] ? Object.keys(filas[0]) : [], filas, filaEncabezados: cab.i + 1, filaDatos: cab.primera + 1 };
   }
   throw Error('No se encontró la hoja del cronograma (con "APELLIDOS Y NOMBRES" y "PRESIDENTE").');
 }

@@ -392,7 +392,7 @@ function TarjetaRequisito({
   );
 }
 
-/** Documentos que vencen (tencia): el estudiante anota cuándo lo sacó y ve hasta cuándo vale. */
+/** Documentos que vencen (tenencia de documentos): el estudiante anota cuándo lo sacó y ve hasta cuándo vale. */
 function Vigencia({ r, estado, nivel }: { r: Requisito; estado: Estado; nivel: Nivel }) {
   const k = clave(estado, r.id, nivel),
     fecha = estado.dates[k] || '',

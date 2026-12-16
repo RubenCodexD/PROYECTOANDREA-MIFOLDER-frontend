@@ -60,8 +60,8 @@ export function Panel() {
         <div className="panel"><b>{r.entregados}</b>folders entregados</div>
         <div className="panel alerta"><b>{r.enPausa}</b>pausaron su trámite</div>
         <div className="panel alerta"><b>{r.inactivos}</b>sin avanzar hace {r.diasInactivo}+ días</div>
-        <div className="panel alerta"><b>{r.vencidas}</b>tencias vencidas</div>
-        <div className="panel"><b>{r.porVencer}</b>tencias por vencer</div>
+        <div className="panel alerta"><b>{r.vencidas}</b>tenencias vencidas</div>
+        <div className="panel"><b>{r.porVencer}</b>tenencias por vencer</div>
         <div className="panel"><b>{r.totalCartas}</b>cartas generadas</div>
         <div className="panel"><b>{r.requisitos}</b>requisitos en la guía</div>
       </div>
@@ -72,7 +72,7 @@ export function Panel() {
         <h2>Seguimiento de estudiantes</h2>
         <p className="muted">
           Primero aparecen quienes necesitan atención: pausaron su trámite, no avanzan hace tiempo o se les venció la
-          tencia.
+          tenencia.
         </p>
         <form
           className="buscador"
@@ -104,7 +104,7 @@ export function Panel() {
                     <th>Avance</th>
                     <th>Última actividad</th>
                     <th>Estado</th>
-                    <th>Tencia</th>
+                    <th>Tenencia</th>
                     <th></th>
                   </tr>
                 </thead>

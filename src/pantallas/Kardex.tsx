@@ -13,6 +13,13 @@ const HERRAMIENTAS: { permiso: Permiso | 'tecnico'; ruta: string; icono: string;
     texto: 'Registra al estudiante (nombre, C.I., R.U.), el tipo de folder y revisa con checks lo que entrega. Queda la hora.'
   },
   {
+    permiso: 'recepcion',
+    ruta: '/kardex/comunicar',
+    icono: '💬',
+    titulo: 'Comunicar a estudiantes',
+    texto: 'Avisa por WhatsApp el código de seguimiento o que ya pueden recoger su folder. Queda anotado quién avisó, si ya volvió y las observaciones.'
+  },
+  {
     permiso: 'informes',
     ruta: '/kardex/informes',
     icono: '📝',
