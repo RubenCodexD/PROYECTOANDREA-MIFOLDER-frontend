@@ -3,6 +3,9 @@
   "name": "mi-folder",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  // Dirección pública gratis: mi-folder.TUCUENTA.workers.dev (las de vista previa quedan apagadas).
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     // Cualquier ruta de React (/folders, /panel...) entrega index.html.
