@@ -148,9 +148,9 @@ npm install --include=dev
 | `public/ejemplos/` | Imágenes de ejemplo de cada requisito: `<id del requisito>.jpg`, menos de 150 KB y 1200 px como máximo. |
 | `nginx/default.conf.template` | Configuración de nginx para producción. |
 
-## Publicar en Cloudflare Pages
+## Publicar en Cloudflare (Workers con archivos estáticos)
 
-La carpeta `functions/` reenvía `/api` al backend y `public/_headers` pone las cabeceras de seguridad. Compilación: `npm run build`, salida `dist`, variable `BACKEND_URL`. Guía completa en `DESPLIEGUE.md` del repositorio backend.
+`wrangler.jsonc` y `worker/index.js` reenvían `/api` al backend y sirven `dist`; `public/_headers` pone las cabeceras de seguridad. Compilación: `npm run build`, despliegue: `npx wrangler deploy`. Guía completa en `DESPLIEGUE.md` del repositorio backend.
 
 ## Publicar en Render
 
