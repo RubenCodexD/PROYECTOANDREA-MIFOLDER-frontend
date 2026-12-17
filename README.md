@@ -148,6 +148,10 @@ npm install --include=dev
 | `public/ejemplos/` | Imágenes de ejemplo de cada requisito: `<id del requisito>.jpg`, menos de 150 KB y 1200 px como máximo. |
 | `nginx/default.conf.template` | Configuración de nginx para producción. |
 
+## Publicar en Cloudflare Pages
+
+La carpeta `functions/` reenvía `/api` al backend y `public/_headers` pone las cabeceras de seguridad. Compilación: `npm run build`, salida `dist`, variable `BACKEND_URL`. Guía completa en `DESPLIEGUE.md` del repositorio backend.
+
 ## Publicar en Render
 
 1. Publica primero el backend y copia su dirección (por ejemplo `https://mifolder-api.onrender.com`).
