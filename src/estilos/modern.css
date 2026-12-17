@@ -2087,8 +2087,8 @@ html {
   nav a,
   nav a.nav-cta {
     position: static;
-    padding: 6px 10px;
-    font-size: 13px;
+    padding: 5px 10px;
+    font-size: 12.5px;
   }
   /* iPhone: con letra menor de 16 px, Safari acerca la pantalla al tocar un campo. */
   input:not([type='checkbox'], [type='radio']),

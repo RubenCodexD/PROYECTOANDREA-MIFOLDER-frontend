@@ -386,22 +386,47 @@ main.principal-completo {
 }
 
 /* ---------- Celular y tableta ---------- */
+/* Las fotos dejan de ser un fondo tapado por el velo: pasan a ser una tarjeta propia, bien visible, en el espacio que
+   queda entre el texto y los puntos. Orden de arriba hacia abajo: texto, foto, puntos. */
 @media (max-width: 860px) {
   .presentacion {
+    grid-template-rows: auto minmax(0, 1fr) auto;
     align-items: start;
+    gap: 12px;
+    padding: 12px 18px 10px;
+  }
+  .presentacion-contenido {
+    grid-row: 1;
+    max-width: none;
+  }
+  .presentacion-fotos {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    grid-row: 2;
+    align-self: stretch; /* las fotos son absolutas: sin esto la tarjeta mide 0 de alto */
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
   }
   .presentacion-fotos img {
     width: 100%;
   }
-  /* En pantallas angostas la foto queda detrás del texto: el velo cubre más. */
+  /* Solo un toque de sombra abajo, para que la foto no se vea cortada de golpe. */
   .presentacion-fotos::after {
-    background: linear-gradient(180deg, rgba(var(--velo), 0.8) 0%, rgba(var(--velo), 0.93) 55%, rgb(var(--velo)) 100%);
+    background: linear-gradient(0deg, rgba(var(--velo), 0.28) 0%, transparent 35%);
+  }
+  .presentacion-controles {
+    grid-row: 3;
+    justify-content: center;
   }
   .sellos-texto {
     display: none;
   }
 }
-/* Celular angosto: los dos botones uno al lado del otro y más compactos. */
+/* Celular angosto: botones más chicos, uno al lado del otro. */
 @media (max-width: 480px) {
   .presentacion-controles {
     gap: 6px;
@@ -418,9 +443,16 @@ main.principal-completo {
   }
   .presentacion-acciones .button.big {
     flex: 1;
-    padding-inline: 10px;
-    font-size: 0.9rem;
+    padding: 7px 8px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.25;
+    white-space: nowrap;
     text-align: center;
+  }
+  .presentacion-lema {
+    font-size: 0.85rem;
+    line-height: 1.45;
   }
 }
 
