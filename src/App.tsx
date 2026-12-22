@@ -18,6 +18,7 @@ import { Asistente } from './pantallas/Asistente';
 import { Ayuda } from './pantallas/Ayuda';
 import { Calculadora } from './pantallas/Calculadora';
 import { Cartas } from './pantallas/Cartas';
+import { Convocatorias } from './pantallas/Convocatorias';
 import { Cuenta, Ingresar, IngresarPersonal, Registro } from './pantallas/Cuentas';
 import { Editor } from './pantallas/Editor';
 import { Enlaces } from './pantallas/Enlaces';
@@ -137,6 +138,7 @@ export function App() {
           <Route path="/faltan" element={<Faltan />} />
           <Route path="/calculadora" element={<Calculadora />} />
           <Route path="/enlaces" element={<Enlaces />} />
+          <Route path="/convocatorias" element={<Convocatorias />} />
           <Route path="/cartas" element={<Cartas />} />
           <Route path="/cartas/:tipo" element={<Cartas />} />
           <Route path="/guia" element={<Ayuda />} />

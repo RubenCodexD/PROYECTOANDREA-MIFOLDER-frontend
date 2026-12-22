@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useUsuario } from '../api/consultas';
 import type { Permiso } from '../api/tipos';
 
-const HERRAMIENTAS: { permiso: Permiso | 'tecnico'; ruta: string; icono: string; titulo: string; texto: string }[] = [
+const HERRAMIENTAS: { permiso: Permiso | 'tecnico' | 'personal'; ruta: string; icono: string; titulo: string; texto: string }[] = [
   {
     permiso: 'recepcion',
     ruta: '/kardex/recepcion',
@@ -34,6 +34,13 @@ const HERRAMIENTAS: { permiso: Permiso | 'tecnico'; ruta: string; icono: string;
     texto: 'Sube el Excel de la defensa y genera el acta y los memorándums (presidente, secretario, vocal y tutor) en Word.'
   },
   {
+    permiso: 'personal',
+    ruta: '/convocatorias',
+    icono: '📢',
+    titulo: 'Convocatorias',
+    texto: 'Publica una convocatoria en PDF o imagen. La ven todos los estudiantes, con o sin cuenta.'
+  },
+  {
     permiso: 'ver_panel',
     ruta: '/panel',
     icono: '📊',
@@ -58,7 +65,7 @@ const HERRAMIENTAS: { permiso: Permiso | 'tecnico'; ruta: string; icono: string;
 
 export function Kardex() {
   const { usuario, esTecnico, puede } = useUsuario();
-  const mias = HERRAMIENTAS.filter(h => (h.permiso === 'tecnico' ? esTecnico : puede(h.permiso)));
+  const mias = HERRAMIENTAS.filter(h => h.permiso === 'personal' || (h.permiso === 'tecnico' ? esTecnico : puede(h.permiso)));
   return (
     <>
       <span className="eyebrow">{usuario?.cargo}</span>

@@ -284,7 +284,11 @@ export function datosDeRecord(paginas: TextoPdf[][]): DatosRecord {
 }
 
 /** Abre el PDF en este equipo (PDF.js corre en un "worker" para no trabar la página). */
-async function conPdf<T>(datos: ArrayBuffer, leer: (pdf: any, OPS: OpsPdf) => Promise<T>): Promise<T> {
+export async function conPdf<T>(
+  datos: ArrayBuffer,
+  leer: (pdf: any, OPS: OpsPdf) => Promise<T>,
+  maxPaginas = 15
+): Promise<T> {
   const [pdfjs, { default: urlWorker }] = await Promise.all([
     // Versión "legacy": la normal usa funciones muy nuevas y falla en celulares y navegadores
     // que no están actualizados.
@@ -301,7 +305,7 @@ async function conPdf<T>(datos: ArrayBuffer, leer: (pdf: any, OPS: OpsPdf) => Pr
   });
   try {
     const pdf = await tarea.promise;
-    if (pdf.numPages > 15) throw Error('Máximo 15 páginas.');
+    if (pdf.numPages > maxPaginas) throw Error(`Máximo ${maxPaginas} páginas.`);
     return await leer(pdf, pdfjs.OPS as unknown as OpsPdf);
   } finally {
     await tarea.destroy(); // libera el PDF y el worker

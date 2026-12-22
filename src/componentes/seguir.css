@@ -90,35 +90,6 @@
   font-weight: 700;
 }
 
-/* Etapas del trámite (línea de tiempo) */
-.etapas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
-.etapas li {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.etapas li.hecha {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-.etapas li.hecha::before {
-  content: '✓ ';
-}
-.etapas li.actual {
-  font-weight: 700;
-  color: var(--bg);
-  background: var(--accent);
-  border-color: var(--accent);
-}
 .codigo-seguimiento {
   margin: 10px 0;
   padding: 10px 14px;

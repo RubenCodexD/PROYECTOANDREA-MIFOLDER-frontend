@@ -29,6 +29,10 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
   línea de tiempo del trámite y el código de Registros y Admisiones; cuando el folder vuelve a Kardex sale un aviso
   en todas las páginas (`AvisoRecoger.tsx`). El personal anota etapa y código y avisa por WhatsApp desde el detalle
   de la recepción (`Recepcion.tsx`, mensajes en `src/nucleo/avisos.ts`).
+- **Mis folders (`/folders`) del estudiante con cuenta:** consola con un saludo distinto en cada ingreso (frases en
+  `src/nucleo/saludos.ts`) y el recorrido animado de su trámite (`src/nucleo/recorrido.ts`, `src/componentes/MiRecorrido.tsx`).
+- **Convocatorias (`/convocatorias`):** la ve todo el mundo; el personal (los cuatro cargos) publica un PDF o una imagen.
+  Las fotos se achican y la portada del PDF se saca en el navegador (`src/nucleo/convocatorias.ts`).
 - **Enlaces (`/enlaces`):** Inscripciones (notas, formulario, seguimiento y certificados), Matriculación
   (matrícula y Formulario 01) y el Aula virtual (Moodle). La lista está en `src/pantallas/Enlaces.tsx`.
 - **Personal de Kardex:** editor de la guía, panel de seguimiento de estudiantes y fecha de colación.

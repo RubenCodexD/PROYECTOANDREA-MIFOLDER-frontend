@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from './cliente';
 import type {
   Catalogo,
+  Convocatoria,
   Creditos,
   Cuenta,
   MiTramite,
@@ -27,6 +28,7 @@ export const claves = {
   estudiante: (id: number) => ['panel', 'estudiante', id] as const,
   personal: ['panel', 'personal'] as const,
   creditos: ['creditos'] as const,
+  convocatorias: ['convocatorias'] as const,
   recepciones: (filtro: string) => ['panel', 'recepciones', filtro] as const,
   recepcion: (id: number) => ['panel', 'recepcion', id] as const,
   comunicar: (filtro: string, buscar: string) => ['panel', 'comunicar', filtro, buscar] as const
@@ -69,6 +71,13 @@ export function useMiTramite(activo: boolean) {
 
 export function useCatalogo() {
   return useQuery({ queryKey: claves.catalogo, queryFn: () => api<Catalogo>('GET', 'catalogo'), staleTime: 5 * 60_000 });
+}
+
+export function useConvocatorias() {
+  return useQuery({
+    queryKey: claves.convocatorias,
+    queryFn: () => api<{ convocatorias: Convocatoria[] }>('GET', 'convocatorias')
+  });
 }
 
 export function useCuenta() {

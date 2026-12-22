@@ -1012,18 +1012,6 @@ button,
 .hero-actions {
   margin-top: 22px;
 }
-.nav-cta {
-  background: linear-gradient(135deg, var(--accent-2), var(--accent));
-  color: #fff !important;
-  font-weight: 650;
-  box-shadow: 0 8px 18px -8px var(--accent);
-}
-.nav-cta:hover {
-  filter: brightness(1.08);
-}
-nav a.nav-cta.active {
-  color: #fff;
-}
 .callout.compact {
   padding: 12px 18px 12px 48px;
   font-size: 14px;
@@ -1647,10 +1635,6 @@ input[type='range']:focus {
 [data-theme='dark'] .choice.blue {
   --accent: #60a5fa;
 }
-[data-theme='dark'] .nav-cta,
-[data-theme='dark'] nav a.nav-cta.active {
-  color: #0b161c !important;
-}
 [data-theme='dark'] .calc-step.big small,
 [data-theme='dark'] .calc-step.big b {
   color: #0b161c;
@@ -1660,11 +1644,6 @@ input[type='range']:focus {
 }
 .price-list strong {
   white-space: nowrap;
-}
-nav a.nav-cta,
-nav a.nav-cta:hover,
-nav a.nav-cta.active {
-  background: linear-gradient(135deg, var(--accent-2), var(--accent));
 }
 .simulator {
   margin-top: 26px;
@@ -1678,9 +1657,6 @@ nav a.nav-cta.active {
   order: 1;
 }
 @media (max-width: 780px) {
-  nav a.nav-cta {
-    order: -1;
-  }
 }
 
 /* ==========================================================
@@ -2047,6 +2023,12 @@ footer .creditos-autora {
   }
 }
 
+/* Al bajar, el menú se vuelve opaco: lo que pasa por debajo no se mezcla con sus letras. */
+header.scrolled,
+[data-theme='dark'] header.scrolled {
+  background: var(--bg);
+}
+
 /* ---------- Encabezado en pantallas medianas (con "Inicio" en el menú) ---------- */
 header {
   gap: 14px;
@@ -2055,18 +2037,42 @@ header {
 nav a {
   white-space: nowrap;
 }
-@media (max-width: 1040px) and (min-width: 781px) {
+/* El personal tiene un botón más ("Kardex"): el menú se va apretando para seguir en una sola fila. */
+@media (max-width: 1240px) and (min-width: 781px) {
+  nav {
+    gap: 2px;
+  }
   nav a {
-    padding: 8px 10px;
+    padding: 8px 9px;
   }
   .brand small {
     display: none;
   }
 }
-@media (max-width: 900px) and (min-width: 781px) {
-  /* Solo el círculo de la cuenta, sin el nombre, para que el menú entre en una fila. */
+@media (max-width: 1080px) and (min-width: 781px) {
+  /* Solo el círculo de la cuenta, sin el nombre. */
   .cuenta-nombre {
     display: none;
+  }
+}
+@media (max-width: 960px) and (min-width: 781px) {
+  header {
+    gap: 8px;
+    padding-inline: 16px;
+  }
+  nav {
+    gap: 0;
+  }
+  nav a {
+    padding: 7px 6px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 840px) and (min-width: 781px) {
+  nav a {
+    padding: 7px 4px;
+    font-size: 12.5px;
   }
 }
 
@@ -2084,8 +2090,7 @@ html {
     gap: 4px;
     overflow: visible;
   }
-  nav a,
-  nav a.nav-cta {
+  nav a {
     position: static;
     padding: 5px 10px;
     font-size: 12.5px;

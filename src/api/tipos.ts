@@ -44,6 +44,7 @@ export interface MiTramite {
   sinRu: boolean;
   recepciones: {
     id: number;
+    tipo: TipoFolder;
     tipoNombre: string;
     recibido: string;
     completo: boolean;
@@ -186,6 +187,21 @@ export interface Personal {
   cargos: { clave: Rol; texto: string; permisosIniciales: Permiso[] }[];
   permisos: { clave: Permiso; texto: string }[];
   cambios: { id: number; creado: string; nombre: string; persona: string; resumen: string }[];
+}
+
+/** Convocatoria de la carrera (la publica el personal y la ve todo el mundo). */
+export interface Convocatoria {
+  id: number;
+  titulo: string;
+  descripcion: string;
+  /** Fecha de cierre AAAA-MM-DD, o null. */
+  cierre: string | null;
+  cerrada: boolean;
+  esPdf: boolean;
+  publicado: string;
+  /** Solo lo ve el personal. */
+  publicadoPor: string | null;
+  puedeBorrar: boolean;
 }
 
 /** Personal de Kardex que sale en el pie (cambia solo cuando cambia el personal). */

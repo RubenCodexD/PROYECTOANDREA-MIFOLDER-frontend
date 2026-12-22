@@ -8,6 +8,7 @@ import type { Cuenta as DatosCuenta, Permiso, Sesion, Usuario } from '../api/tip
 import { BotonGoogle } from '../componentes/BotonGoogle';
 import { CampoClave, Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { avisar, recienSalio } from '../estado/avisos';
+import { nuevoSaludo } from '../estado/saludo';
 import { registroPrevio } from '../estado/registroPrevio';
 
 const formulario = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -18,6 +19,7 @@ export function useEntrar() {
   const cliente = useQueryClient();
   return (usuario: Usuario) => {
     recienSalio.poner(false);
+    nuevoSaludo(); // cada ingreso saluda distinto
     cliente.setQueryData<Sesion>(claves.sesion, anterior => ({ motivos: anterior?.motivos ?? {}, usuario }));
     cliente.removeQueries({ queryKey: ['panel'] });
     cliente.removeQueries({ queryKey: claves.cuenta });

@@ -3,7 +3,6 @@
 import { Link } from 'react-router';
 
 import { useMiTramite, useUsuario } from '../api/consultas';
-import { ETAPAS } from '../nucleo/avisos';
 import './seguir.css';
 
 const fecha = (iso: string) =>
@@ -34,7 +33,6 @@ export function EstadoKardex() {
         </p>
       ) : (
         data.recepciones.map(r => {
-          const actual = ETAPAS.findIndex(e => e.clave === r.etapa);
           return (
             <div key={r.id} className="estado-folder">
               <div className="estado-cabecera">
@@ -51,14 +49,6 @@ export function EstadoKardex() {
                   trámite.
                 </p>
               )}
-
-              <ol className="etapas" aria-label="Etapas de tu trámite">
-                {ETAPAS.map((e, i) => (
-                  <li key={e.clave} className={i < actual ? 'hecha' : i === actual ? 'actual' : ''} aria-current={i === actual ? 'step' : undefined}>
-                    {e.corta}
-                  </li>
-                ))}
-              </ol>
 
               {r.codigo && (
                 <p className="codigo-seguimiento">

@@ -88,6 +88,7 @@ export function Encabezado() {
           Mis folders
         </Link>
         <NavLink to="/enlaces">Enlaces</NavLink>
+        <NavLink to="/convocatorias">Convocatorias</NavLink>
         <NavLink to="/cartas">Cartas</NavLink>
         <NavLink to="/guia">Ayuda</NavLink>
         {esPersonal && (
@@ -95,9 +96,6 @@ export function Encabezado() {
             Kardex
           </Link>
         )}
-        <NavLink to="/asistente" className={({ isActive }) => 'nav-cta' + (isActive ? ' active' : '')}>
-          Empezar
-        </NavLink>
       </nav>
       <div className="header-tools no-print">
         {usuario ? (

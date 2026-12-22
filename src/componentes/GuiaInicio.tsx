@@ -17,15 +17,15 @@ function yaVista() {
 }
 
 export function GuiaInicio({ alInicio }: { alInicio: boolean }) {
-  const { usuario, esPersonal, cargando } = useUsuario();
+  const { usuario, cargando } = useUsuario();
   const estaAbierta = abierta.usar();
   const [paso, setPaso] = useState(0);
   const dialogo = useRef<HTMLDialogElement>(null);
 
-  // Se abre sola la primera vez, en el inicio (no para el personal de Kardex).
+  // Se abre sola la primera vez, solo sin cuenta: con cuenta taparía el saludo y el recorrido (está en "¿Cómo se usa?").
   useEffect(() => {
-    if (!cargando && alInicio && !esPersonal && !yaVista()) abierta.poner(true);
-  }, [cargando, alInicio, esPersonal]);
+    if (!cargando && alInicio && !usuario && !yaVista()) abierta.poner(true);
+  }, [cargando, alInicio, usuario]);
 
   useEffect(() => {
     const d = dialogo.current;

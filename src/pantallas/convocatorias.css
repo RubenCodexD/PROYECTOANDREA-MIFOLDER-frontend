@@ -1,0 +1,49 @@
+/* Convocatorias: una tarjeta por convocatoria, con la primera página a la vista y el botón siempre abajo. */
+.convocatorias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.convocatoria {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+.convocatoria h2,
+.convocatoria p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.convocatoria h2 {
+  font-size: 1.15rem;
+}
+.convocatoria-portada {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.convocatoria-portada img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: top;
+}
+.convocatoria-texto {
+  white-space: pre-line;
+}
+.convocatoria .actions {
+  margin-top: auto;
+}
+.convocatoria-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.publicar-convocatoria textarea {
+  min-height: 90px;
+}
