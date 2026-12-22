@@ -12,7 +12,12 @@ export default {
     const url = new URL(request.url);
     const pedido = new Request(destino + url.pathname + url.search, request);
     // La IP real del visitante la pone Cloudflare; se reemplaza lo que el visitante haya escrito.
-    pedido.headers.set('X-Forwarded-For', request.headers.get('CF-Connecting-IP') || '');
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    pedido.headers.set('X-Forwarded-For', ip);
+    // Con el secreto PROXY_CLAVE (el mismo en Render) el backend sabe que el pedido viene de aquí y cree en esta IP.
+    // Siempre se reemplazan las dos cabeceras: el visitante no puede inventarlas.
+    pedido.headers.set('X-Visitante-IP', ip);
+    pedido.headers.set('X-Proxy-Clave', String(env.PROXY_CLAVE || '').trim());
     pedido.headers.set('X-Forwarded-Proto', 'https');
     return fetch(pedido, { redirect: 'manual' });
   }

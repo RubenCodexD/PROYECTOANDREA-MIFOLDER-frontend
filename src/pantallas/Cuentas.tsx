@@ -8,6 +8,7 @@ import type { Cuenta as DatosCuenta, Permiso, Sesion, Usuario } from '../api/tip
 import { BotonGoogle } from '../componentes/BotonGoogle';
 import { CampoClave, Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { avisar, recienSalio } from '../estado/avisos';
+import { cerrarSesion } from '../estado/salir';
 import { nuevoSaludo } from '../estado/saludo';
 import { registroPrevio } from '../estado/registroPrevio';
 
@@ -20,8 +21,9 @@ export function useEntrar() {
   return (usuario: Usuario) => {
     recienSalio.poner(false);
     nuevoSaludo(); // cada ingreso saluda distinto
-    cliente.setQueryData<Sesion>(claves.sesion, anterior => ({ motivos: anterior?.motivos ?? {}, usuario }));
+    cliente.setQueryData<Sesion>(claves.sesion, anterior => ({ motivos: anterior?.motivos ?? {}, googleClientId: anterior?.googleClientId, usuario }));
     cliente.removeQueries({ queryKey: ['panel'] });
+    cliente.removeQueries({ queryKey: ['mi-tramite'] }); // en una computadora compartida: nada del estudiante anterior
     cliente.removeQueries({ queryKey: claves.cuenta });
   };
 }
@@ -38,7 +40,8 @@ export function Ingresar() {
     mutationFn: (datos: Record<string, unknown>) => api<{ usuario: Usuario }>('POST', 'sesion', datos),
     onSuccess: ({ usuario }) => {
       entrar(usuario);
-      navegar(destinoSeguro(params.get('next')) || '/folders', { replace: true });
+      // Con la contraseña que le dio Kardex, primero a "Mi cuenta" para cambiarla.
+      navegar(usuario.debeCambiarClave ? '/cuenta' : destinoSeguro(params.get('next')) || '/folders', { replace: true });
     }
   });
   if (usuario && !ingreso.isSuccess) return <Navigate to="/folders" replace />;
@@ -225,17 +228,19 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
     }
   });
   const salir = useMutation({
-    mutationFn: () => api('DELETE', 'sesion'),
-    onSuccess: () => {
+    mutationFn: () => {
       // Sin esto, la página protegida ("Mi cuenta") mandaría a "Ingresar" en vez del inicio.
       recienSalio.poner(true);
+      return cerrarSesion(cliente);
+    },
+    onSuccess: () => {
       navegar('/', { replace: true });
-      cliente.setQueryData<Sesion>(claves.sesion, a => ({ motivos: a?.motivos ?? {}, usuario: null }));
-      cliente.removeQueries({ queryKey: ['panel'] });
-      cliente.removeQueries({ queryKey: claves.cuenta });
       avisar(esPersonal ? 'Cerraste sesión.' : 'Cerraste sesión. Tu avance quedó guardado en tu cuenta.');
     },
-    onError: (e: Error) => avisar('No se pudo cerrar sesión: ' + e.message)
+    onError: (e: Error) => {
+      recienSalio.poner(false);
+      avisar('No se pudo cerrar sesión: ' + e.message);
+    }
   });
 
   return (
@@ -245,7 +250,7 @@ function FormularioCuenta({ cuenta }: { cuenta: DatosCuenta }) {
       {hecho && <p className="ok">✓ {hecho}</p>}
       {u.debeCambiarClave && !hecho && (
         <p className="aviso-error">
-          ⚠️ Esta contraseña te la dio el Técnico Académico de Kardex. Cámbiala abajo, en "Cambiar mi contraseña", para
+          ⚠️ Esta contraseña te la dio {esPersonal ? 'el Técnico Académico de Kardex' : 'Kardex'}. Cámbiala abajo, en "Cambiar mi contraseña", para
           que solo tú la conozcas.
         </p>
       )}

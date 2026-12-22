@@ -6,7 +6,7 @@ La página de **Mi Folder**, la guía para armar los folders de titulación en K
 
 Los datos vienen del repositorio **mi-folder-backend** (Django). La página llama siempre a
 `/api/...` en su mismo dominio: en desarrollo Vite reenvía esas llamadas al backend y en producción
-lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
+lo hace Cloudflare (`worker/index.js`) o nginx. Así la sesión y la protección CSRF funcionan sin CORS.
 
 ## Qué hace
 
@@ -23,7 +23,7 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
   (Técnico Superior con monografía) primero **confirma su semestre** subiendo su récord: se comprueba que
   sea un récord y no un historial, y se cuentan de nuevo los certificados. Después del registro, **Mis
   folders** muestra el **Estado de tu folder en Kardex** (lo que el personal registra en recepción; se
-  une por el R.U. y el nombre). Archivos: `VentanaSeguir.tsx`, `BotonGoogle.tsx`, `EstadoKardex.tsx`.
+  une por el R.U., y solo después de que Kardex vincula la cuenta con el carnet, `CuentaVinculada.tsx`). Archivos: `VentanaSeguir.tsx`, `BotonGoogle.tsx`, `EstadoKardex.tsx`.
 - **Celular y aviso de recoger:** al inscribirse se pide el celular (con consentimiento); quien entra con Google lo
   da en una ventana (`CompletarPerfil.tsx`). En Mis folders, la tarjeta *Estado de tu folder en Kardex* muestra la
   línea de tiempo del trámite y el código de Registros y Admisiones; cuando el folder vuelve a Kardex sale un aviso
@@ -37,7 +37,8 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
   aviso en las demás páginas hasta que el estudiante pulsa "Entendido".
 - **Enlaces (`/enlaces`):** Inscripciones (notas, formulario, seguimiento y certificados), Matriculación
   (matrícula y Formulario 01) y el Aula virtual (Moodle). La lista está en `src/pantallas/Enlaces.tsx`.
-- **Personal de Kardex:** editor de la guía, panel de seguimiento de estudiantes y fecha de colación.
+- **Personal de Kardex:** recepción de folders, comunicar, informes TUS, actas y memorándums, convocatorias, panel de
+  seguimiento, fecha de colación, editor de la guía, y personal y permisos (ver la tabla más abajo).
 
 ## Cómo correrlo en tu computadora
 
@@ -140,7 +141,7 @@ npm install --include=dev
 | Carpeta / archivo | Qué hay ahí |
 | --- | --- |
 | `src/App.tsx` | Las pantallas y sus direcciones (React Router). **Empieza a leer por aquí.** |
-| `src/pantallas/` | Una pantalla por archivo: `Inicio`, `Folder`, `Calculadora`, `Cartas`, `Asistente`, `Ayuda`, `Editor`, `Cuentas`, `Panel`... |
+| `src/pantallas/` | Una pantalla por archivo: `MisFolders`, `Folder`, `Calculadora`, `Cartas`, `Asistente`, `Ayuda`, `Editor`, `Cuentas`, `Panel`... |
 | `src/componentes/` | Piezas que se repiten: encabezado, anillo de avance, guía de primer uso, imágenes de ejemplo. |
 | `src/api/cliente.ts` | El único lugar que habla con el backend (agrega la sesión y el token CSRF). |
 | `src/api/consultas.ts` | Consultas con TanStack Query (guarda las respuestas y las vuelve a pedir cuando cambian). |
@@ -170,10 +171,10 @@ La imagen construye la página con Node y la entrega con nginx, que también ree
 
 ## Seguridad
 
-- **CSP** (en `nginx/default.conf.template`): el navegador solo ejecuta JavaScript de este mismo
-  sitio; nada escrito dentro del HTML ni de otros dominios. Por eso el tema claro/oscuro está en
+- **CSP** (en `public/_headers` para Cloudflare y en `nginx/default.conf.template`): el navegador solo ejecuta JavaScript de este mismo
+  sitio y del botón de Google; nada escrito dentro del HTML ni de otros dominios. Por eso el tema claro/oscuro está en
   `public/tema.js` y no dentro de `index.html`. Si agregas algo de otro dominio (una fuente, un
-  script), hay que permitirlo en la CSP de nginx y en la de `vite.config.ts`.
+  script), hay que permitirlo en `public/_headers`, en la CSP de nginx y en la de `vite.config.ts`.
 - El récord académico se lee con **pdf.js 6** dentro del navegador y nunca se envía.
 - Antes de publicar, revisa las librerías con `npm audit`.
 

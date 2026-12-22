@@ -32,8 +32,8 @@ export function Editor() {
                 ? 'Tu cuenta no tiene permiso para editar la guía. Pídelo al Técnico Académico de Kardex.'
                 : 'Tu cuenta es de estudiante, así que no puede editar la guía.'}
             </p>
-            <Link className="button primary big" to={esPersonal ? '/panel' : '/folders'}>
-              {esPersonal ? 'Volver al panel' : 'Volver a mis folders'}
+            <Link className="button primary big" to={esPersonal ? '/kardex' : '/folders'}>
+              {esPersonal ? 'Volver a Kardex' : 'Volver a mis folders'}
             </Link>
           </>
         ) : (
@@ -127,8 +127,8 @@ function EditorGuia({ nombre }: { nombre: string }) {
       <div className="admin-bar no-print">
         <span>🔓 Editando como {nombre}. Los cambios se guardan para todos.</span>
         <div className="actions">
-          <Link className="button small" to="/panel">
-            Ver panel
+          <Link className="button small" to="/kardex">
+            Ir a Kardex
           </Link>
         </div>
       </div>

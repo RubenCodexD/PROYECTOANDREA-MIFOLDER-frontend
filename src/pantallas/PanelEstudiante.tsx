@@ -6,6 +6,7 @@ import { api } from '../api/cliente';
 import { claves, useEstudiante, useUsuario } from '../api/consultas';
 import type { DetalleEstudiante } from '../api/tipos';
 import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
+import { BotonVincular } from '../componentes/CuentaVinculada';
 import { fechaCorta } from '../nucleo/folder';
 import { ESTADO_TENCIA, EstadoEstudiante } from './Panel';
 
@@ -66,7 +67,7 @@ function Detalle({ d }: { d: DetalleEstudiante }) {
           <p>🔑 Nueva contraseña de {e.nombre}:</p>
           <b>{claveNueva}</b>
           <p className="muted">
-            Díctasela o anótasela. No se volverá a mostrar. Pídele que la cambie en "Mi cuenta".
+            Díctasela o anótasela. No se volverá a mostrar. Al ingresar, la página le pedirá cambiarla.
           </p>
         </div>
       )}
@@ -87,6 +88,14 @@ function Detalle({ d }: { d: DetalleEstudiante }) {
             <dd>{e.registroUniversitario || '—'}</dd>
             <dt>Celular</dt>
             <dd>{e.celular || '—'}</dd>
+            <dt>Cuenta</dt>
+            <dd>
+              <span className={`etiqueta ${e.vinculada ? 'ok' : 'pausa'}`}>{e.vinculada ? '✓ Vinculada' : 'Sin vincular'}</span>{' '}
+              {e.vinculadaPor && <small className="muted">por {e.vinculadaPor} </small>}
+              {(puede('recepcion') || puede('claves')) && !!e.registroUniversitario && (
+                <BotonVincular id={e.id} nombre={e.nombre} vinculada={!!e.vinculada} />
+              )}
+            </dd>
             <dt>Folder</dt>
             <dd>{f.nivelNombre || 'Todavía no eligió'}</dd>
             <dt>En Kardex</dt>

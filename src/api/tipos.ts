@@ -43,6 +43,8 @@ export interface Sesion {
 /** Lo que Kardex registró en recepción del folder de este estudiante (lo actualiza el personal). */
 export interface MiTramite {
   sinRu: boolean;
+  /** Kardex todavía no comprobó con el carnet que el R.U. es suyo: no se muestra nada (opcional: un backend anterior no lo envía). */
+  sinVincular?: boolean;
   /** Mensajes que el personal dejó en su página, del más nuevo al más viejo (opcional: un backend anterior no lo envía). */
   comunicados?: { id: number; mensaje: string; creado: string; leido: boolean }[];
   recepciones: {
@@ -155,6 +157,8 @@ export interface DetalleEstudiante {
     registroUniversitario: string;
     creado: string;
     celular: string;
+    vinculada?: boolean;
+    vinculadaPor?: string | null;
     recepciones: { id: number; tipoNombre: string; etapaTexto: string; despachado: string | null }[];
   };
   fila: FilaEstudiante;
@@ -219,6 +223,16 @@ export interface Creditos {
 export type TipoFolder = 'azul' | 'naranja' | 'crema_ts' | 'crema_lic';
 export type EstadoDocumento = 'entregado' | 'no_aplica' | 'falta';
 
+/** Cuenta de estudiante que dice ser de esta recepción (mismo R.U. y nombre parecido). */
+export interface CuentaDeRecepcion {
+  id: number;
+  nombre: string;
+  email: string;
+  creado: string;
+  vinculada: boolean;
+  vinculadaPor: string | null;
+}
+
 /** Recepción de un folder (la registra el auxiliar de Kardex). */
 export interface Recepcion {
   id: number;
@@ -240,6 +254,9 @@ export interface Recepcion {
   registradoPor: string;
   revisadoPor: string | null;
   actualizado: string;
+  /** Sube con cada cambio: se manda al guardar para no borrar lo que guardó otra persona. */
+  version?: number;
+  cuentas?: CuentaDeRecepcion[];
   /** Dónde está el trámite: kardex, registros, vicerrectorado, listo o entregado. */
   etapa: Etapa;
   etapaTexto: string;
@@ -286,6 +303,8 @@ export interface EstudianteComunicar {
   gestion: string;
   telefono: string;
   tieneCuenta: boolean;
+  /** Hay una cuenta con ese R.U., pero Kardex no la vinculó: aún no ve los mensajes. */
+  cuentaSinVincular?: boolean;
   folder: { id: number; tipoNombre: string; etapa: Etapa; etapaTexto: string; codigo: string; faltan: string[] } | null;
   comunicados: { id: number; mensaje: string; enPagina: boolean; porWhatsapp: boolean; nombre: string; creado: string; leido: string | null }[];
 }

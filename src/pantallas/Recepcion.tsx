@@ -9,6 +9,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api } from '../api/cliente';
 import { claves, useCatalogo, useCreditos, useRecepcion, useRecepciones, useUsuario } from '../api/consultas';
 import type { EstadoDocumento, Etapa, ListaRecepciones, Recepcion as DatosRecepcion, RequisitoAcademico, TipoFolder } from '../api/tipos';
+import { CuentasDeRecepcion } from '../componentes/CuentaVinculada';
 import { Ejemplo } from '../componentes/Ejemplo';
 import { enlaceWhatsApp, ETAPAS, mensajeAviso, type MotivoAviso } from '../nucleo/avisos';
 import { crearExcel, descargar, TIPO_XLSX } from '../nucleo/documentos';
@@ -381,21 +382,26 @@ function Revision({ r }: { r: DatosRecepcion }) {
     Object.fromEntries((r.documentos ?? []).map(d => [d.codigo, d.estado]))
   );
   const [obs, setObs] = useState(r.observaciones ?? '');
+  // Versión con la que se abrió esta pantalla (sube solo con lo que guarda esta persona): si otra guardó en medio, el
+  // servidor avisa en lugar de borrar sus cambios. No se usa r.version porque se refresca sola.
+  const [version, setVersion] = useState(r.version);
   const [ejemplo, setEjemplo] = useState<string | null>(null);
   const [hecho, setHecho] = useState('');
   const [pidiendoGestion, setPidiendoGestion] = useState(false);
   const condicion = (codigo: string) => catalogo?.catalog[r.tipo]?.find(q => q.id === codigo)?.condition;
   const guardar = useMutation({
-    mutationFn: () => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { documentos: estados, observaciones: obs }),
+    mutationFn: () => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { documentos: estados, observaciones: obs, version }),
     onSuccess: res => {
+      setVersion(res.recepcion.version);
       cliente.setQueryData(claves.recepcion(r.id), res);
       cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
       setHecho(res.recepcion.completo ? 'Guardado. El folder está completo.' : `Guardado. Faltan ${res.recepcion.faltan} documento(s).`);
     }
   });
   const despacho = useMutation({
-    mutationFn: (despachado: boolean) => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { despachado }),
+    mutationFn: (despachado: boolean) => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { despachado, version }),
     onSuccess: res => {
+      setVersion(res.recepcion.version);
       cliente.setQueryData(claves.recepcion(r.id), res);
       cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
     }
@@ -462,6 +468,8 @@ function Revision({ r }: { r: DatosRecepcion }) {
         )}
       </dl>
 
+      {r.cuentas && <CuentasDeRecepcion cuentas={r.cuentas} />}
+
       <div className="panel" style={{ marginTop: 20 }}>
         <div className="section-head">
           <h2>Documentos del folder ({docs.length - faltan} de {docs.length} revisados)</h2>
@@ -521,13 +529,13 @@ function Revision({ r }: { r: DatosRecepcion }) {
         </div>
       </div>
 
-      <SeguimientoTramite r={r} />
+      <SeguimientoTramite r={r} version={version} alGuardar={setVersion} />
 
       <div className="panel" style={{ marginTop: 20 }}>
         <h2>📝 Carta de conformidad y despacho</h2>
         <p className="muted">
-          Para entregar el folder: genera la carta (lleva los datos del estudiante y los documentos marcados como
-          entregados) y que el estudiante la firme. Guarda la revisión antes de generarla.
+          Para entregar el folder: genera la carta de conformidad (lleva los datos del estudiante, su trámite y la hora de
+          recepción) y que el estudiante la firme. Guarda la revisión antes de generarla.
         </p>
         <div className="actions">
           <button type="button" className="button primary" onClick={() => setPidiendoGestion(true)}>
@@ -563,7 +571,15 @@ function Revision({ r }: { r: DatosRecepcion }) {
 }
 
 /** Después de recibir el folder: etapa, código de Registros y Admisiones, celular y avisos al estudiante. */
-function SeguimientoTramite({ r }: { r: DatosRecepcion }) {
+function SeguimientoTramite({
+  r,
+  version,
+  alGuardar
+}: {
+  r: DatosRecepcion;
+  version: number | undefined;
+  alGuardar: (version: number | undefined) => void;
+}) {
   const cliente = useQueryClient();
   const [etapa, setEtapa] = useState<Etapa>(r.etapa);
   const [codigo, setCodigo] = useState(r.codigo);
@@ -572,8 +588,9 @@ function SeguimientoTramite({ r }: { r: DatosRecepcion }) {
   const [hecho, setHecho] = useState('');
   const [errorAviso, setErrorAviso] = useState('');
   const guardar = useMutation({
-    mutationFn: () => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { etapa, codigo, nota, telefono: celular }),
+    mutationFn: () => api<{ recepcion: DatosRecepcion }>('PATCH', `recepciones/${r.id}`, { etapa, codigo, nota, telefono: celular, version }),
     onSuccess: res => {
+      alGuardar(res.recepcion.version);
       cliente.setQueryData(claves.recepcion(r.id), res);
       cliente.invalidateQueries({ queryKey: ['panel', 'recepciones'] });
       setNota('');

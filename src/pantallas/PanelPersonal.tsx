@@ -13,15 +13,19 @@ import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { recienSalio } from '../estado/avisos';
 import { LogoPersonal } from './LogoPersonal';
 
-/** Marca o desmarca un permiso. Cualquier permiso necesita "ver_panel"; sin "ver_panel" no queda ninguno. */
+/** Permisos que están dentro del panel de estudiantes (igual que DENTRO_DEL_PANEL en el backend, models.py). */
+const DENTRO_DEL_PANEL: Permiso[] = ['notas', 'claves', 'colacion'];
+
+/** Marca o desmarca un permiso. Notas, contraseñas y colación necesitan "ver_panel": al marcarlas se agrega, y al
+    quitar "ver_panel" se quitan solo ellas. Los demás permisos no dependen del panel. */
 export function alternarPermiso(lista: Permiso[], permiso: Permiso, orden: Permiso[]): Permiso[] {
   const elegidos = new Set(lista);
   if (elegidos.has(permiso)) {
-    if (permiso === 'ver_panel') elegidos.clear();
-    else elegidos.delete(permiso);
+    elegidos.delete(permiso);
+    if (permiso === 'ver_panel') DENTRO_DEL_PANEL.forEach(p => elegidos.delete(p));
   } else {
     elegidos.add(permiso);
-    elegidos.add('ver_panel');
+    if (DENTRO_DEL_PANEL.includes(permiso)) elegidos.add('ver_panel');
   }
   return orden.filter(p => elegidos.has(p));
 }

@@ -1,8 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { useUsuario } from '../api/consultas';
 import { borrarAvance } from '../estado/almacen';
 import { avisar } from '../estado/avisos';
+import { cerrarSesion } from '../estado/salir';
 import { cartaVacia } from '../nucleo/cartas';
 import { datosCarta } from './Cartas';
 
@@ -41,14 +44,28 @@ const PREGUNTAS: [string, ReactNode][] = [
   [
     '¿Cómo guardo mi avance?',
     <>
-      Crea tu cuenta en <Link to="/registro">Registrarme</Link>: tu avance se guarda y lo ves desde cualquier equipo. Sin
+      Crea tu cuenta en <Link to="/registro">Inscríbete</Link>: tu avance se guarda y lo ves desde cualquier equipo. Sin
       cuenta, se guarda solo en este navegador.
     </>
   ]
 ];
 
 export function Ayuda() {
-  const borrar = () => {
+  const cliente = useQueryClient();
+  const { usuario } = useUsuario();
+  const borrar = async () => {
+    if (usuario) {
+      // Con sesión, borrar el avance lo borraría también de la cuenta: se cierra la sesión y se limpia solo este equipo.
+      if (!confirm('¿Cerrar tu sesión y borrar tus datos de este equipo? Lo guardado en tu cuenta se conserva.')) return;
+      try {
+        await cerrarSesion(cliente);
+        datosCarta.poner(cartaVacia());
+        avisar('Cerraste sesión y tus datos se borraron de este equipo. Tu cuenta conserva tu avance.');
+      } catch (e) {
+        avisar('No se pudo cerrar sesión: ' + (e as Error).message);
+      }
+      return;
+    }
     if (
       !confirm(
         '¿Borrar tu avance, tus marcas y el estado de tu trámite en este equipo? La guía de requisitos se conserva.'
@@ -92,15 +109,16 @@ export function Ayuda() {
           </li>
           <li>Los datos de tu carta se borran al cerrar la página.</li>
           <li>
-            Sin cuenta, tu avance se guarda solo en este navegador. Con tu cuenta, se guarda en Mi Folder y solo tú lo
-            ves.
+            Sin cuenta, tu avance se guarda solo en este navegador. Con tu cuenta, se guarda en Mi Folder:
+            lo ves tú y el personal autorizado de Kardex, para ayudarte con tu trámite.
           </li>
         </ul>
         <p className="muted">
-          ¿Usaste una computadora compartida (feria, laboratorio, Kardex)? Borra tu avance antes de irte.
+          ¿Usaste una computadora compartida (feria, laboratorio, Kardex)?{' '}
+          {usuario ? 'Cierra tu sesión antes de irte: tu cuenta conserva tu avance.' : 'Borra tu avance antes de irte.'}
         </p>
         <button className="danger" onClick={borrar}>
-          Borrar mis datos de este equipo
+          {usuario ? 'Cerrar sesión y borrar de este equipo' : 'Borrar mis datos de este equipo'}
         </button>
       </div>
     </div>

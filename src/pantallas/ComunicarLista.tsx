@@ -141,7 +141,7 @@ function Estudiante({ e }: { e: EstudianteComunicar }) {
         <div className="fila-comunicar-estado">
           {e.comunicados.length > 0 && <span className="etiqueta">✓ Comunicado</span>}
           {e.comunicados.some(c => c.leido) && <span className="etiqueta">👁 Leído</span>}
-          {!e.tieneCuenta && <span className="etiqueta pausa">Sin cuenta</span>}
+          {!e.tieneCuenta && <span className="etiqueta pausa">{e.cuentaSinVincular ? 'Cuenta sin vincular' : 'Sin cuenta'}</span>}
           {!celularValido(e.telefono) && <span className="etiqueta pausa">Sin celular</span>}
         </div>
       </div>
@@ -243,7 +243,13 @@ function Redactar({ e, alEnviar }: { e: EstudianteComunicar; alEnviar: (texto: s
         <input type="checkbox" checked={enPagina} onChange={ev => setEnPagina(ev.target.checked)} />
         <span>
           🖥️ En su página
-          {!e.tieneCuenta && <small className="muted"> · aún no tiene cuenta con este R.U.: lo verá cuando se registre</small>}
+          {!e.tieneCuenta && (
+            <small className="muted">
+              {e.cuentaSinVincular
+                ? ' · tiene cuenta, pero lo verá cuando la vincules con su carnet (en su folder)'
+                : ' · aún no tiene cuenta: lo verá cuando se registre y la vinculen con su carnet'}
+            </small>
+          )}
         </span>
       </label>
       <label className="redactar-canal">

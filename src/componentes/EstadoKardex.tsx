@@ -24,6 +24,20 @@ export function EstadoKardex() {
         </p>
       </section>
     );
+  if (data.sinVincular)
+    return (
+      <section className="panel estado-kardex no-print">
+        <h2>Estado de tu folder en Kardex</h2>
+        <p>
+          🪪 <strong>Falta un paso:</strong> lleva tu <strong>carnet</strong> a Kardex y pide que vinculen tu cuenta
+          ({usuario.email}). Se hace una sola vez, por ejemplo al entregar tu folder.
+        </p>
+        <p className="muted">
+          Así nadie puede ver tu trámite escribiendo tu R.U. Después verás aquí en qué oficina está tu folder, tu código y
+          los mensajes de Kardex. Si cambias tu R.U. en <Link to="/cuenta">Mi cuenta</Link>, hay que vincularla otra vez.
+        </p>
+      </section>
+    );
   return (
     <section className="panel estado-kardex no-print">
       <h2>Estado de tu folder en Kardex</h2>

@@ -67,6 +67,13 @@ function enviarAvance(alCerrar = false) {
     avisar('No se guardó tu avance en tu cuenta: ' + err.message)
   );
 }
+/** Guarda ya lo que falte del avance (antes de cerrar sesión). Si no se pudo, avisa y sigue. */
+export async function guardarPendiente() {
+  clearTimeout(esperaAvance);
+  if (!avancePendiente || !usuario) return;
+  avancePendiente = false;
+  await api('PUT', 'avance', avanceParaServidor()).catch((err: Error) => avisar('No se guardó tu avance en tu cuenta: ' + err.message));
+}
 // Si cierra o recarga la página antes de esos 0,6 s, se envía en ese momento.
 window.addEventListener('pagehide', () => enviarAvance(true));
 document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && enviarAvance(true));
@@ -113,7 +120,8 @@ export function reemplazar(nuevo: Estado) {
   actualizar(b => Object.assign(b, nuevo));
 }
 
-/** Borra el avance de este equipo (la guía se conserva). */
+/** Borra el avance de este equipo (la guía se conserva). Solo sin sesión: con sesión también borraría el de la cuenta;
+    ahí se usa cerrarSesion (salir.ts), que limpia este equipo y conserva la cuenta. */
 export function borrarAvance() {
   actualizar(b => {
     const limpio = estadoInicial();
