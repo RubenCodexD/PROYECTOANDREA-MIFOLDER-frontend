@@ -107,3 +107,23 @@
   font-weight: 700;
   text-decoration: underline;
 }
+
+/* Mensajes que Kardex dejó en la página del estudiante */
+.mensajes-kardex {
+  margin-top: 20px;
+  border-left: 4px solid var(--accent);
+}
+.mensaje-kardex {
+  display: block;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mensaje-nuevo {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 12px 0;
+}
+.mensaje-leido {
+  padding: 10px 0;
+}

@@ -33,6 +33,8 @@ lo hace nginx. Así la sesión y la protección CSRF funcionan sin CORS.
   `src/nucleo/saludos.ts`) y el recorrido animado de su trámite (`src/nucleo/recorrido.ts`, `src/componentes/MiRecorrido.tsx`).
 - **Convocatorias (`/convocatorias`):** la ve todo el mundo; el personal (los cuatro cargos) publica un PDF o una imagen.
   Las fotos se achican y la portada del PDF se saca en el navegador (`src/nucleo/convocatorias.ts`).
+- **Mensajes de Kardex:** lo que el personal envía desde `/comunicar` sale en Mis folders (`MensajesKardex.tsx`) y como
+  aviso en las demás páginas hasta que el estudiante pulsa "Entendido".
 - **Enlaces (`/enlaces`):** Inscripciones (notas, formulario, seguimiento y certificados), Matriculación
   (matrícula y Formulario 01) y el Aula virtual (Moodle). La lista está en `src/pantallas/Enlaces.tsx`.
 - **Personal de Kardex:** editor de la guía, panel de seguimiento de estudiantes y fecha de colación.
@@ -184,6 +186,7 @@ cada uno y qué permisos da la técnica** está en el README del backend ("Cómo
 | --- | --- | --- |
 | `/kardex` | Inicio del personal: sus herramientas. | `src/pantallas/Kardex.tsx` |
 | `/kardex/recepcion` | Auxiliar: recepción de folders con checks y hora. | `src/pantallas/Recepcion.tsx` |
+| `/comunicar` | Todo el personal (pestaña del menú): avisar a los estudiantes del Excel en su página y por WhatsApp, y los folders en trámite. | `src/pantallas/Comunicar.tsx`, `ComunicarLista.tsx` |
 | `/kardex/informes` | Becarios: informe técnico TUS desde el récord (Word). | `src/pantallas/InformesTus.tsx` |
 | `/kardex/documentos` | Consultor(a): acta y memorándums desde el cronograma (fila 4) o la hoja DATOS. Word en .zip por postulante, un solo Word por tipo, o Excel. | `src/pantallas/DocumentosDefensa.tsx` |
 | `/panel/personal` | Técnico: personal, permisos y cambio de gestión. | `src/pantallas/PanelPersonal.tsx` |

@@ -55,7 +55,7 @@ function useAltoEnVariable(ref: RefObject<HTMLElement | null>, variable: string)
 }
 
 export function Encabezado() {
-  const { usuario, esPersonal } = useUsuario();
+  const { usuario, esPersonal, puede } = useUsuario();
   const { pathname } = useLocation();
   const [conSombra, setConSombra] = useState(false);
   const encabezado = useRef<HTMLElement>(null);
@@ -91,6 +91,7 @@ export function Encabezado() {
         <NavLink to="/convocatorias">Convocatorias</NavLink>
         <NavLink to="/cartas">Cartas</NavLink>
         <NavLink to="/guia">Ayuda</NavLink>
+        {puede('comunicar') && <NavLink to="/comunicar">Comunicar</NavLink>}
         {esPersonal && (
           <Link to="/kardex" className={enKardex ? 'active' : ''}>
             Kardex

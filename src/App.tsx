@@ -196,13 +196,14 @@ export function App() {
             }
           />
           <Route
-            path="/kardex/comunicar"
+            path="/comunicar"
             element={
-              <Protegida permiso="recepcion">
+              <Protegida permiso="comunicar">
                 <Comunicar />
               </Protegida>
             }
           />
+          <Route path="/kardex/comunicar" element={<Navigate to="/comunicar" replace />} />
           <Route
             path="/kardex/recepcion/:id"
             element={

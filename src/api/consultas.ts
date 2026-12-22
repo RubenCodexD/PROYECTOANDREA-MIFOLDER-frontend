@@ -11,6 +11,7 @@ import type {
   Cuenta,
   MiTramite,
   DetalleEstudiante,
+  ListaComunicados,
   ListaComunicar,
   ListaRecepciones,
   Panel,
@@ -31,6 +32,7 @@ export const claves = {
   convocatorias: ['convocatorias'] as const,
   recepciones: (filtro: string) => ['panel', 'recepciones', filtro] as const,
   recepcion: (id: number) => ['panel', 'recepcion', id] as const,
+  comunicados: (filtro: string, buscar: string, pagina: number) => ['panel', 'comunicados', filtro, buscar, pagina] as const,
   comunicar: (filtro: string, buscar: string) => ['panel', 'comunicar', filtro, buscar] as const
 };
 
@@ -101,6 +103,15 @@ export function useRecepciones(filtro: string) {
   return useQuery({
     queryKey: claves.recepciones(filtro),
     queryFn: () => api<ListaRecepciones>('GET', `recepciones?${filtro}`),
+    placeholderData: anterior => anterior
+  });
+}
+
+/** Estudiantes del Excel de inscritos para la pestaña "Comunicar" (20 por página). */
+export function useComunicados(filtro: string, buscar: string, pagina: number) {
+  return useQuery({
+    queryKey: claves.comunicados(filtro, buscar, pagina),
+    queryFn: () => api<ListaComunicados>('GET', `comunicados?filtro=${filtro}&buscar=${encodeURIComponent(buscar)}&pagina=${pagina}`),
     placeholderData: anterior => anterior
   });
 }

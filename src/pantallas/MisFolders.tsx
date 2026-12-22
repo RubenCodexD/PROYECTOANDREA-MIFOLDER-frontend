@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useCatalogo, useUsuario } from '../api/consultas';
 import { Anillo, Contador } from '../componentes/Anillo';
 import { EstadoKardex } from '../componentes/EstadoKardex';
+import { MensajesKardex } from '../componentes/MensajesKardex';
 import { MiRecorrido } from '../componentes/MiRecorrido';
 import { Banner, Modos } from '../componentes/Partes';
 import { abrirGuiaInicio } from '../componentes/GuiaInicio';
@@ -21,7 +22,10 @@ export function MisFolders() {
       <div id="guia-folders">
         {/* El estudiante con cuenta ve su saludo y su recorrido; los demás, la presentación de la guía. */}
         {usuario && !esPersonal ? (
-          <MiRecorrido usuario={usuario} />
+          <>
+            <MiRecorrido usuario={usuario} />
+            <MensajesKardex />
+          </>
         ) : (
           <>
             <section className="hero">

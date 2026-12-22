@@ -30,8 +30,10 @@ describe('lista de inscritos', () => {
   it('lee carnet, R.U., nombres y materias', async () => {
     const x = await crearExcel([{ nombre: 'Sheet1', filas: [['LISTA'], ['#', 'CARNET', 'R.U.', 'NOMBRES', 'MATERIAS', 'GESTION'], [1, 1234567, 200012345, 'PEREZ QUISPE ANA', 'TGR-956 -', 'II 2026'], [2, '', '', '', '', '']] }]);
     expect(inscritosDeExcel(await leerExcel(x.buffer as ArrayBuffer))).toEqual([
-      { ci: '1234567', ru: '200012345', nombre: 'PEREZ QUISPE ANA', materias: 'TGR-956 -', gestion: 'II 2026' }
+      { ci: '1234567', ru: '200012345', nombre: 'PEREZ QUISPE ANA', materias: 'TGR-956 -', gestion: 'II 2026', telefono: '' }
     ]);
+    const conCelular = [['CARNET', 'R.U.', 'NOMBRES', 'CELULAR'], ['1234567 LP', 200012345, 'PEREZ QUISPE ANA', 70012345]];
+    expect(inscritosDeExcel([{ nombre: 'x', filas: conCelular }])[0]).toMatchObject({ ci: '1234567', telefono: '70012345' });
     expect(() => inscritosDeExcel([{ nombre: 'x', filas: [['otra cosa']] }])).toThrow('CARNET');
   });
 });

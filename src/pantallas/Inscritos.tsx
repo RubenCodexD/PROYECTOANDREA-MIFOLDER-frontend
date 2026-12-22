@@ -1,4 +1,4 @@
-/* Lista de estudiantes inscritos: la carga el Técnico Académico; recepción e informes TUS buscan en ella. */
+/* Lista de estudiantes inscritos: la carga el Técnico Académico; recepción, informes TUS y Comunicar la usan. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -23,6 +23,7 @@ export function CargarInscritos() {
     },
     onSuccess: r => {
       cliente.setQueryData(CLAVE, r);
+      cliente.invalidateQueries({ queryKey: ['panel', 'comunicados'] });
       setHecho(`Lista cargada: ${r.total} estudiantes.${r.omitidas ? ` Se omitieron ${r.omitidas} filas sin C.I., R.U. o nombre.` : ''}`);
     }
   });
@@ -30,6 +31,7 @@ export function CargarInscritos() {
     mutationFn: () => api<EstadoInscritos>('DELETE', 'personal/inscritos'),
     onSuccess: r => {
       cliente.setQueryData(CLAVE, r);
+      cliente.invalidateQueries({ queryKey: ['panel', 'comunicados'] });
       setHecho('Lista borrada.');
     }
   });
@@ -40,7 +42,7 @@ export function CargarInscritos() {
         {data?.total
           ? `${data.total} estudiantes (${data.archivo}), cargada por ${data.cargadoPor} el ${new Date(data.cargado!).toLocaleDateString('es-BO')}.`
           : 'Todavía no hay lista. Sube el Excel "Lista de estudiantes inscritos con asignaturas tomadas".'}{' '}
-        Al subir otra, reemplaza a la anterior.
+        Al subir otra, reemplaza a la anterior. Si el Excel tiene una columna CELULAR, sirve para avisar por WhatsApp.
       </p>
       {(cargar.error || borrar.error) && (
         <div className="aviso-error">

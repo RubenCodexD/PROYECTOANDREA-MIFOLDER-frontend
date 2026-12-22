@@ -29,6 +29,7 @@ export type Permiso =
   | 'guia'
   | 'colacion'
   | 'recepcion'
+  | 'comunicar'
   | 'informes'
   | 'documentos';
 
@@ -42,6 +43,8 @@ export interface Sesion {
 /** Lo que Kardex registró en recepción del folder de este estudiante (lo actualiza el personal). */
 export interface MiTramite {
   sinRu: boolean;
+  /** Mensajes que el personal dejó en su página, del más nuevo al más viejo (opcional: un backend anterior no lo envía). */
+  comunicados?: { id: number; mensaje: string; creado: string; leido: boolean }[];
   recepciones: {
     id: number;
     tipo: TipoFolder;
@@ -273,6 +276,25 @@ export type FiltroComunicar = 'por_avisar' | 'avisados' | 'volvieron' | 'todos';
 export interface ListaComunicar {
   cuentas: Record<FiltroComunicar, number>;
   filas: FilaComunicar[];
+}
+
+/** Un estudiante del Excel de inscritos en la pestaña "Comunicar". */
+export interface EstudianteComunicar {
+  ci: string;
+  ru: string;
+  nombre: string;
+  gestion: string;
+  telefono: string;
+  tieneCuenta: boolean;
+  folder: { id: number; tipoNombre: string; etapa: Etapa; etapaTexto: string; codigo: string; faltan: string[] } | null;
+  comunicados: { id: number; mensaje: string; enPagina: boolean; porWhatsapp: boolean; nombre: string; creado: string; leido: string | null }[];
+}
+export type FiltroComunicados = 'todos' | 'sin_comunicar' | 'comunicados';
+export interface ListaComunicados {
+  cuentas: Record<FiltroComunicados, number>;
+  pagina: number;
+  paginas: number;
+  filas: EstudianteComunicar[];
 }
 
 export type Etapa = 'kardex' | 'registros' | 'vicerrectorado' | 'listo' | 'entregado';

@@ -26,9 +26,11 @@ export interface FilaInscrito {
   nombre: string;
   materias: string;
   gestion: string;
+  telefono: string;
 }
 
-/** "LISTA DE ESTUDIANTES INSCRITOS CON ASIGNATURAS TOMADAS": #, CARNET, R.U., NOMBRES, MATERIAS, GESTION. */
+/** "LISTA DE ESTUDIANTES INSCRITOS CON ASIGNATURAS TOMADAS": #, CARNET, R.U., NOMBRES, MATERIAS, GESTION.
+ *  Si tiene una columna CELULAR (o TELEFONO), también se lee: la usa la pestaña "Comunicar". */
 export function inscritosDeExcel(hojas: Hoja[]): FilaInscrito[] {
   for (const h of hojas) {
     const cab = buscarCabecera(h, c => c.some(x => /CARNET|CEDULA/.test(x)) && c.some(x => /NOMBRE/.test(x)));
@@ -37,16 +39,18 @@ export function inscritosDeExcel(hojas: Hoja[]): FilaInscrito[] {
       ru = columna(cab.cab, /^R\.?U\.?$|REG.*UNIV/),
       nombre = columna(cab.cab, /NOMBRE/),
       materias = columna(cab.cab, /MATERIA|ASIGNATURA/),
-      gestion = columna(cab.cab, /GESTION/);
+      gestion = columna(cab.cab, /GESTION/),
+      telefono = columna(cab.cab, /CELULAR|TELEFONO|WHATSAPP/);
     if (ru < 0) continue;
     return h.filas
       .slice(cab.i + 1)
       .map(f => ({
-        ci: limpio(f?.[ci]),
+        ci: limpio(f?.[ci]).replace(/ (LP|OR|CB|SC|PT|CH|TJ|BN|PD)\.?$/i, ''), // "1234567 LP" → "1234567"
         ru: limpio(f?.[ru]),
         nombre: limpio(f?.[nombre]),
         materias: materias < 0 ? '' : limpio(f?.[materias]).slice(0, 500),
-        gestion: gestion < 0 ? '' : limpio(f?.[gestion])
+        gestion: gestion < 0 ? '' : limpio(f?.[gestion]),
+        telefono: telefono < 0 ? '' : limpio(f?.[telefono])
       }))
       .filter(f => f.ci && f.nombre);
   }

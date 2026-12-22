@@ -1,14 +1,16 @@
-/* Panel para comunicar a los estudiantes: quién ya fue avisado (código, venir a recoger), quién ya volvió
+/* Pestaña "Comunicar" del personal. Tiene dos partes: la lista del Excel (ComunicarLista.tsx) y los folders en
+   trámite: quién ya fue avisado (código, venir a recoger), quién ya volvió
    y las observaciones. WhatsApp se abre con el mensaje listo; la persona lo envía y aquí queda constancia. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 
 import { api } from '../api/cliente';
-import { useComunicar } from '../api/consultas';
+import { useComunicar, useUsuario } from '../api/consultas';
 import type { FilaComunicar, FiltroComunicar } from '../api/tipos';
 import { Cargando, ErrorConsulta, Errores } from '../componentes/Comunes';
 import { enlaceWhatsApp, mensajeAviso, type MotivoAviso } from '../nucleo/avisos';
+import { ComunicarLista } from './ComunicarLista';
 import { horaRecepcion } from './Recepcion';
 
 const FILTROS: { clave: FiltroComunicar; texto: string }[] = [
@@ -21,21 +23,38 @@ const FILTROS: { clave: FiltroComunicar; texto: string }[] = [
 type Motivo = MotivoAviso | 'volvio' | 'observacion';
 
 export function Comunicar() {
+  const [parte, setParte] = useState<'excel' | 'folders'>('excel');
+  return (
+    <>
+      <span className="eyebrow">Kardex</span>
+      <h1>Comunicar a estudiantes</h1>
+      <p className="lead">
+        Deja un mensaje en la página del estudiante, escríbele por WhatsApp, o las dos cosas. Queda anotado quién avisó.
+      </p>
+      <div className="filtros-chips partes-comunicar" role="group" aria-label="Parte de la pantalla">
+        <button type="button" className={`button${parte === 'excel' ? ' primary' : ''}`} aria-pressed={parte === 'excel'} onClick={() => setParte('excel')}>
+          📋 Lista del Excel
+        </button>
+        <button type="button" className={`button${parte === 'folders' ? ' primary' : ''}`} aria-pressed={parte === 'folders'} onClick={() => setParte('folders')}>
+          📁 Folders en trámite
+        </button>
+      </div>
+      {parte === 'excel' ? <ComunicarLista /> : <FoldersEnTramite />}
+    </>
+  );
+}
+
+function FoldersEnTramite() {
   const [filtro, setFiltro] = useState<FiltroComunicar>('por_avisar');
   const [texto, setTexto] = useState('');
   const [buscar, setBuscar] = useState('');
   const { data, error, isPending, isFetching } = useComunicar(filtro, buscar);
   return (
     <>
-      <Link to="/kardex">← Kardex</Link>
-      <span className="eyebrow" style={{ display: 'block', marginTop: 12 }}>Kardex</span>
-      <h1>Comunicar a estudiantes</h1>
-      <p className="lead">
-        Avisa por WhatsApp el código de seguimiento o que ya puede recoger su folder. Aquí queda anotado quién avisó,
-        si el estudiante ya volvió y cualquier observación.
-      </p>
-
       <div className="panel">
+        <p className="muted" style={{ marginBottom: 12 }}>
+          Folders que ya se recibieron: avisa el código o que pueden recogerlo, y anota si el estudiante volvió.
+        </p>
         <div className="filtros-chips" role="tablist" aria-label="Qué estudiantes ver">
           {FILTROS.map(f => (
             <button
@@ -89,6 +108,7 @@ export function Comunicar() {
 
 function Fila({ f }: { f: FilaComunicar }) {
   const cliente = useQueryClient();
+  const { puede } = useUsuario();
   const [abierto, setAbierto] = useState(false);
   const [canal, setCanal] = useState('llamada');
   const [nota, setNota] = useState('');
@@ -149,7 +169,7 @@ function Fila({ f }: { f: FilaComunicar }) {
         </button>
       </div>
       <small className="muted">
-        {valido ? `Celular: ${numero}` : <>Sin celular. <Link to={`/kardex/recepcion/${f.id}`}>Anótalo aquí</Link> o avisa de otra forma (en “Más…”).</>}
+        {valido ? `Celular: ${numero}` : <>Sin celular. {puede('recepcion') ? <><Link to={`/kardex/recepcion/${f.id}`}>Anótalo aquí</Link> o avisa</> : 'Avisa'} de otra forma (en “Más…”).</>}
       </small>
       {registrar.error && (
         <div className="aviso-error">
@@ -180,7 +200,7 @@ function Fila({ f }: { f: FilaComunicar }) {
             <input id={`obs-${f.id}`} value={nota} maxLength={300} onChange={e => setNota(e.target.value)} placeholder="Ej.: no contesta, vendrá el lunes, número equivocado…" autoComplete="off" />
             <button className="button" disabled={!nota.trim() || registrar.isPending}>Guardar observación</button>
           </form>
-          <p style={{ marginTop: 10 }}><Link to={`/kardex/recepcion/${f.id}`}>Abrir el folder y su seguimiento →</Link></p>
+          {puede('recepcion') && <p style={{ marginTop: 10 }}><Link to={`/kardex/recepcion/${f.id}`}>Abrir el folder y su seguimiento →</Link></p>}
         </div>
       )}
 

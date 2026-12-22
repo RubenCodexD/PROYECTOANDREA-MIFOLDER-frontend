@@ -874,3 +874,32 @@ textarea.codigo {
   border-top: 1px dashed rgba(127, 127, 127, 0.4);
   padding-top: 10px;
 }
+
+/* Pestaña "Comunicar" */
+.partes-comunicar {
+  margin: 18px 0;
+}
+.redactar {
+  display: grid;
+  gap: 8px;
+}
+.redactar textarea {
+  width: 100%;
+  resize: vertical;
+}
+.redactar .redactar-canal {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+}
+.redactar-canal input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+.fila-comunicar .mensaje-kardex {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
